@@ -1,0 +1,62 @@
+/* Technical posts only. See article_style in post front matter. */
+#post.technical-post #article-container { max-width:760px; margin:0 auto; color:#344154; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; font-size:17px; line-height:1.9; letter-spacing:.015em; }
+#post.technical-post #article-container > p { margin:0 0 22px; }
+#post.technical-post #article-container strong { font-weight:650; color:#18364d; }
+#post.technical-post #article-container h2 { margin:46px 0 22px; padding:0 0 13px; border-bottom:1px solid #dfe7ee; font-size:25px; line-height:1.5; font-weight:700; color:#1e3447; }
+#post.technical-post #article-container h3 { margin:32px 0 14px; padding:0; font-size:20px; line-height:1.6; font-weight:650; color:#264860; }
+#post.technical-post #article-container h2:before,
+#post.technical-post #article-container h3:before { display:none; }
+#post.technical-post #article-container h2:hover,
+#post.technical-post #article-container h3:hover { padding-left:0; }
+#post.technical-post #article-container ul,
+#post.technical-post #article-container ol { padding-left:1.5em; margin:16px 0 24px; }
+#post.technical-post #article-container li { margin:8px 0; padding-left:3px; }
+#post.technical-post #article-container .tech-note { margin:28px 0 34px; padding:20px 24px; background:#f0f6fa; border-left:3px solid #367ca4; border-radius:0 7px 7px 0; }
+#post.technical-post #article-container .tech-note .note-label { display:block; margin-bottom:8px; color:#296589; font-size:13px; font-weight:700; letter-spacing:.12em; }
+#post.technical-post #article-container .tech-note p { margin:0; }
+#post.technical-post #article-container .tech-note strong { font-weight:650; }
+#post.technical-post #article-container .table-wrap { margin:22px 0 26px; overflow-x:auto; }
+#post.technical-post #article-container table { width:100%; border-collapse:collapse; font-size:15px; line-height:1.8; }
+#post.technical-post #article-container th { padding:13px 16px; text-align:left; border:1px solid #dfe7ee; background:#f3f6f9; color:#264860; font-weight:650; white-space:nowrap; }
+#post.technical-post #article-container td { padding:14px 16px; border:1px solid #dfe7ee; vertical-align:top; }
+#post.technical-post #article-container td:first-child { width:24%; font-weight:600; color:#264860; }
+#post.technical-post #article-container tbody tr:nth-child(even) { background:#fafbfd; }
+#post.technical-post #article-container figure.highlight { margin:22px 0 28px; border-radius:6px; font-size:14px; }
+#post.technical-post #article-container figure.highlight table { width:auto; font-size:14px; }
+#post.technical-post #article-container figure.highlight td { border:0; padding:0; width:auto; font-weight:400; }
+#post.technical-post #article-container figure.highlight tr { background:transparent; }
+#post.technical-post #article-container :not(pre) > code { padding:2px 5px; border-radius:4px; }
+#post.technical-post #article-container blockquote { margin:24px 0; padding:16px 22px; font-size:16px; background:#f7f9fb; border-left:3px solid #bacbd9; }
+#post.technical-post #article-container .tech-checklist ul { list-style:none; padding:0; }
+#post.technical-post #article-container .tech-checklist ul li { position:relative; padding:10px 12px 10px 33px; margin:0; border-bottom:1px solid #e6edf2; }
+#post.technical-post #article-container .tech-checklist ul li:before { content:'✓'; position:absolute; left:6px; color:#367ca4; font-weight:700; }
+[data-theme="dark"] #post.technical-post #article-container { color:#c9d2dc; }
+[data-theme="dark"] #post.technical-post #article-container :is(h2,h3,strong,th,td:first-child) { color:#dde8f0; }
+[data-theme="dark"] #post.technical-post #article-container :is(th,td,h2,.tech-checklist ul li) { border-color:#374552; }
+[data-theme="dark"] #post.technical-post #article-container :is(.tech-note,th,blockquote) { background:#23313e; }
+[data-theme="dark"] #post.technical-post #article-container tbody tr:nth-child(even) { background:#1e2832; }
+[data-theme="dark"] #post.technical-post #article-container .note-label { color:#8fbfda; }
+@media(min-width:901px) { #post.technical-post { padding:44px 44px 50px; } }
+@media(max-width:768px) {
+  #post.technical-post { width:100%; padding:28px 22px; }
+  #post.technical-post #article-container { font-size:16px; line-height:1.85; letter-spacing:0; }
+  #post.technical-post #article-container h2 { font-size:22px; margin-top:36px; }
+  #post.technical-post #article-container h3 { font-size:19px; }
+  #post.technical-post #article-container .tech-note { padding:16px 18px; }
+  #post.technical-post #article-container table { min-width:560px; }
+  #post.technical-post #article-container figure.highlight table { min-width:0; }
+}
+
+#post.technical-post #article-container h4 { font-size:18px; margin:26px 0 12px; padding-left:0; }
+#post.technical-post #article-container h4:before { display:none; }
+#post.technical-post #article-container :is(h2,h3,h4) { scroll-margin-top:80px; }
+#post.technical-post #article-container .tech-note > :last-child { margin-bottom:0; }
+#post.technical-post #article-container .table-wrap { max-width:100%; }
+#post.technical-post #article-container figure.highlight { max-width:100%; overflow:auto; }
+#post.technical-post #article-container figure.highlight table { min-width:100%; width:100%; }
+#post.technical-post #article-container figure.highlight .code pre { line-height:1.7; }
+#post.technical-post #article-container figure.highlight .gutter { color:#8795a3; }
+#post.technical-post #article-container img { margin:20px auto 12px; }
+#post.technical-post #article-container .image-caption { display:block; text-align:center; color:#697b8b; font-size:13px; margin-bottom:28px; }
+[data-theme="dark"] #post.technical-post #article-container .tech-note .note-label { color:#8fbfda; }
+[data-theme="dark"] #post.technical-post #article-container figure.highlight tr { background:transparent; }
