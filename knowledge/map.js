@@ -11,7 +11,7 @@
     return [id, [id, paper.dataset.authors, ...[...paper.querySelectorAll('.k-meta,h2,.k-title,p')].map(el => el.innerText || el.textContent)].join(' ').toLowerCase()]
   }))
   let selected = location.hash.split('/').pop().replace('#',''), group = 'all'
-  let view = location.hash.startsWith('#review') ? 'review' : 'graph'
+  let view = 'graph'
   let scale = 1, dx = 0, dy = 0, drag
   const press = (button, value) => button.setAttribute('aria-pressed', String(value))
   const mobile = matchMedia('(max-width:860px)')
@@ -33,14 +33,45 @@
     scale = 1
     transform()
   }
+  // A seeded pattern keeps the star field stable across redraws.
+  const sky = one('.k-sky')
+  function drawSky() {
+    const w = stage.clientWidth, h = stage.clientHeight
+    const ratio = Math.min(devicePixelRatio,2)
+    if (!w || !h || (sky.width === Math.round(w*ratio) && sky.height === Math.round(h*ratio))) return
+    sky.width = Math.round(w*ratio)
+    sky.height = Math.round(h*ratio)
+    const c = sky.getContext('2d')
+    c.scale(ratio,ratio)
+    let seed = 731
+    const random = () => (seed = Math.imul(1664525,seed)+1013904223 >>> 0)/4294967296
+    c.fillStyle = '#070f21'
+    c.fillRect(0,0,w,h)
+    c.globalCompositeOperation = 'lighter'
+    for(let i=0;i<w*h/2000;i++){
+      const r = .35+random()**6*1.25
+      c.fillStyle = 'rgba(190,218,255,'+(.12+random()*.65)+')'
+      c.fillRect(random()*w,random()*h,r,r)
+    }
+    c.translate(w*.5,h*(narrow.matches ? .45 : .48))
+    c.scale(w/1000,h/640)
+    c.rotate(-.32)
+    c.strokeStyle='rgba(160,202,255,.18)'
+    for(const r of [238,430]){
+      c.beginPath()
+      c.ellipse(0,0,r,r*.61,0,0,Math.PI*2)
+      c.stroke()
+    }
+  }
   function connect() {
     if (stage.hidden) return
+    drawSky()
     const points = new Map(nodes.map(n => [n.dataset.id,[n.offsetLeft,n.offsetTop]]))
     for (const line of lines) {
       const {a,b} = line.dataset
       const [x,y] = points.get(a), [u,v] = points.get(b)
       const bend = narrow.matches && bends[a+'-'+b]
-      const curve = bend ? 'Q'+((x+u)/2+stage.clientWidth*bend/100)+','+((y+v)/2)+' ' : 'L'
+      const curve = 'Q'+((x+u)/2+(bend ? stage.clientWidth*bend/100 : (v-y)*.12))+','+((y+v)/2+(x-u)*.12)+' '
       line.setAttribute('d','M'+x+','+y+curve+u+','+v)
     }
     transform()
@@ -51,12 +82,8 @@
       && words.every(w => terms.get(n.dataset.id).includes(w))).map(n => n.dataset.id))
     if (!ids.has(selected)) selected = [...ids][0]
     world.classList.toggle('single',ids.size === 1)
-    const reading = view === 'review'
-    const hash = selected ? '#' + (reading ? 'review/' : '') + selected : ''
+    const hash = selected ? '#'+selected : ''
     if (location.hash !== hash) history.replaceState(null,'',location.pathname+location.search+hash)
-    one('.k-review').hidden = !reading
-    one('.k-filters').hidden = one('.k-search').hidden = one('.k-foot').hidden = reading
-    all('.k-refs button').forEach(el => press(el,el.dataset.id === selected))
     for (const el of [...nodes,...rows]) {
       el.hidden = !ids.has(el.dataset.id)
       press(el,el.dataset.id === selected)
@@ -70,6 +97,7 @@
       line.classList.toggle('active',a === selected || b === selected)
       if (visible) count++
     }
+    for (const node of nodes) node.classList.toggle('linked',lines.some(l => l.classList.contains('active') && [l.dataset.a,l.dataset.b].includes(node.dataset.id)))
     all('[data-filter]').forEach(el => press(el,el.dataset.filter === group))
     all('[data-view]').forEach(el => press(el,el.dataset.view === view))
     stage.hidden = view !== 'graph' || !ids.size
@@ -110,7 +138,6 @@
     }
     if (button.closest('.k-empty')) clear()
     if (filter) group = filter
-    if (mode === 'review') clear()
     if (mode) view = mode
     reset()
     render()
@@ -119,7 +146,7 @@
   search.addEventListener('input', () => { reset(); render(); list.scrollTop = 0 })
   window.addEventListener('hashchange', () => {
     const id = location.hash.split('/').pop().replace('#','')
-    view = location.hash.startsWith('#review') ? 'review' : 'graph'
+    view = 'graph'
     clear()
     selected = id
     render()
