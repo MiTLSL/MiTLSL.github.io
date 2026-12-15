@@ -44,117 +44,55 @@ window.addEventListener('load', () => {
   })
 
   async function search (path) {
-    let datas = []
-    const typeF = path.split('.')[1]
     const response = await fetch(GLOBAL_CONFIG.root + path)
-    if (typeF === 'json') {
-      datas = await response.json()
-    } else if (typeF === 'xml') {
-      const res = await response.text()
-      const t = await new window.DOMParser().parseFromString(res, 'text/xml')
-      const a = await t
-      datas = [...a.querySelectorAll('entry')].map(function (item) {
-        return {
-          title: item.querySelector('title').textContent,
-          content: item.querySelector('content') && item.querySelector('content').textContent,
-          url: item.querySelector('url').textContent
+    if (!response.ok) throw Error('Search index unavailable')
+    const entries = await response.json()
+    const loading = document.getElementById('loading-database')
+    loading.nextElementSibling.style.display = 'block'
+    loading.remove()
+    const input = document.querySelector('#local-search-input input')
+    const results = document.getElementById('local-search-results')
+    input.addEventListener('input', () => {
+      results.replaceChildren()
+      const query = input.value.trim()
+      if (!query) return
+      const words = query.toLowerCase().split(/\s+/)
+      const pattern = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi')
+      function highlight (el, text) {
+        let start = 0
+        for (const match of text.matchAll(pattern)) {
+          const mark = document.createElement('span')
+          mark.className = 'search-keyword'
+          mark.textContent = match[0]
+          el.append(text.slice(start, match.index), mark)
+          start = match.index + match[0].length
         }
-      })
-    }
-    if (response.ok) {
-      const $loadDataItem = document.getElementById('loading-database')
-      $loadDataItem.nextElementSibling.style.display = 'block'
-      $loadDataItem.remove()
-    }
-
-    const $input = document.querySelector('#local-search-input input')
-    const $resultContent = document.getElementById('local-search-results')
-    const $loadingStatus = document.getElementById('loading-status')
-    $input.addEventListener('input', function () {
-      const keywords = this.value.trim().toLowerCase().split(/[\s]+/)
-      if (keywords[0] !== '') $loadingStatus.innerHTML = '<i class="fas fa-spinner fa-pulse"></i>'
-
-      $resultContent.innerHTML = ''
-      let str = '<div class="search-result-list">'
-      if (keywords.length <= 0) return
-      let count = 0
-      // perform local searching
-      datas.forEach(function (data) {
-        let isMatch = true
-        let dataTitle = data.title ? data.title.trim().toLowerCase() : ''
-        const dataContent = data.content ? data.content.trim().replace(/<[^>]+>/g, '').toLowerCase() : ''
-        const dataUrl = data.url.startsWith('/') ? data.url : GLOBAL_CONFIG.root + data.url
-        let indexTitle = -1
-        let indexContent = -1
-        let firstOccur = -1
-        // only match artiles with not empty titles and contents
-        if (dataTitle !== '' || dataContent !== '') {
-          keywords.forEach(function (keyword, i) {
-            indexTitle = dataTitle.indexOf(keyword)
-            indexContent = dataContent.indexOf(keyword)
-            if (indexTitle < 0 && indexContent < 0) {
-              isMatch = false
-            } else {
-              if (indexContent < 0) {
-                indexContent = 0
-              }
-              if (i === 0) {
-                firstOccur = indexContent
-              }
-            }
-          })
-        } else {
-          isMatch = false
-        }
-
-        // show search results
-        if (isMatch) {
-          if (firstOccur >= 0) {
-            // cut out 130 characters
-            // let start = firstOccur - 30 < 0 ? 0 : firstOccur - 30
-            // let end = firstOccur + 50 > dataContent.length ? dataContent.length : firstOccur + 50
-            let start = firstOccur - 30
-            let end = firstOccur + 100
-
-            if (start < 0) {
-              start = 0
-            }
-
-            if (start === 0) {
-              end = 100
-            }
-
-            if (end > dataContent.length) {
-              end = dataContent.length
-            }
-
-            let matchContent = dataContent.substring(start, end)
-
-            // highlight all keywords
-            keywords.forEach(function (keyword) {
-              const regS = new RegExp(keyword, 'gi')
-              matchContent = matchContent.replace(regS, '<span class="search-keyword">' + keyword + '</span>')
-              dataTitle = dataTitle.replace(regS, '<span class="search-keyword">' + keyword + '</span>')
-            })
-
-            str += '<div class="local-search__hit-item"><a href="' + dataUrl + '" class="search-result-title">' + dataTitle + '</a>'
-            count += 1
-
-            if (dataContent !== '') {
-              str += '<p class="search-result">' + matchContent + '...</p>'
-            }
-          }
-          str += '</div>'
-        }
-      })
-      if (count === 0) {
-        str += '<div id="local-search__hits-empty">' + GLOBAL_CONFIG.localSearch.languages.hits_empty.replace(/\$\{query}/, this.value.trim()) +
-          '</div>'
+        el.append(text.slice(start))
       }
-      str += '</div>'
-      $resultContent.innerHTML = str
-      if (keywords[0] !== '') $loadingStatus.innerHTML = ''
-      window.pjax && window.pjax.refresh($resultContent)
+      const list = document.createElement('div')
+      list.className = 'search-result-list'
+      for (const {title, content, url} of entries) {
+        const haystack = (title + ' ' + content).toLowerCase()
+        if (!words.every(word => haystack.includes(word))) continue
+        const hit = document.createElement('div')
+        hit.className = 'local-search__hit-item'
+        const link = document.createElement('a')
+        link.className = 'search-result-title'
+        link.href = url.startsWith('/') ? url : GLOBAL_CONFIG.root + url
+        highlight(link, title)
+        const snippet = document.createElement('p')
+        snippet.className = 'search-result'
+        const start = Math.max(0, content.search(pattern) - 30)
+        highlight(snippet, content.slice(start, start + 130) + (content.length > start + 130 ? '…' : ''))
+        hit.append(link, snippet)
+        list.append(hit)
+      }
+      if (!list.childElementCount) {
+        list.id = 'local-search__hits-empty'
+        list.textContent = GLOBAL_CONFIG.localSearch.languages.hits_empty.replace('${query}', () => query)
+      }
+      results.append(list)
     })
+    input.dispatchEvent(new Event('input'))
   }
 })
