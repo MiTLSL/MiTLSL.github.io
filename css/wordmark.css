@@ -1,0 +1,43 @@
+@font-face {
+  font-family: "Dancing Script";
+  src: url("/fonts/dancing-script/dancing-script-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+#nav #site-name,
+#page-header.full_page #site-title {
+  font-family: "Dancing Script", cursive;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+#nav #site-name {
+  display: inline-block;
+  font-size: 32px;
+  line-height: 44px;
+}
+
+#page-header.full_page #site-title {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto 24px;
+  font-size: 86px;
+  line-height: 1.12;
+  text-shadow: 0 2px 8px #071b364d, 0 4px 20px #071b3640;
+}
+
+#page-header.full_page #site-title::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: auto -13% -.18em -6%;
+  height: .36em;
+  background: url("/img/signature-stroke.svg") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 3px #071b3659);
+}
+
+@media (max-width: 768px) {
+  #nav #site-name { font-size: 28px; }
+  #page-header.full_page #site-title { font-size: 64px; margin-bottom: 19px; }
+}
