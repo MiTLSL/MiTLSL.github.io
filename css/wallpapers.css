@@ -1,0 +1,32 @@
+#page-header.full_page{height:89vh;height:89svh;background-attachment:scroll;background-color:#173449;isolation:isolate}
+#wall-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .65s;pointer-events:none;z-index:-2}
+#wall-film.ready{opacity:1}
+#page-header.full_page:before{z-index:-1;background:linear-gradient(180deg,rgba(5,18,34,.55),rgba(12,19,32,.23) 25%,rgba(5,16,30,.37) 54%,rgba(5,18,34,.28) 80%,rgba(5,18,34,.47))}
+#page-header.full_page #site-title{font-size:54px}
+#page-header.full_page #site-info{top:49%;transform:translateY(-50%)}
+#page-header #site-title,#page-header #site-subtitle{text-shadow:0 2px 10px #08142f80}
+.wall-tools:not([hidden]){position:absolute;display:flex;bottom:20px;right:3%;align-items:center;gap:12px;z-index:2;color:white;font-size:13px;text-shadow:0 1px 4px #0009}
+.wall-tools a{color:white}
+.wall-tools a:hover{text-decoration:underline}
+#wall-motion{width:38px;height:38px;border-radius:50%;border:1px solid #ffffff91;background:#06152750;color:white;cursor:pointer}
+#wall-motion:hover,#wall-motion:focus-visible{background:#061527ad}
+#page-header.not-home-page{height:clamp(295px,38vh,420px);background-color:#173449}
+#page-header.not-home-page:before{background:linear-gradient(180deg,#09162e7d,#08162f40 44%,#071529a6),linear-gradient(90deg,#06172daa,transparent 70%)}
+#page-header.not-home-page #page-site-info{width:min(100%,1200px);left:50%;transform:translateX(-50%);top:auto;bottom:15%;padding:0 24px;color:white}
+#page-header.not-home-page #site-title{text-align:left;font-size:40px;line-height:1.45;overflow-wrap:anywhere;margin:6px 0}
+.wall-path,.wall-count{font-size:15px;color:#f3f7ff;text-shadow:0 1px 5px #08122285}
+.wall-path a{color:inherit}
+.wall-path a+a:before{content:' / ';padding:0 8px;opacity:.7}
+.wall-path a:hover{text-decoration:underline}
+@media(max-width:768px){
+  #page-header.full_page #site-title{font-size:38px}
+  #page-header.full_page #site-subtitle{font-size:16px;padding:0 12px}
+  #page-header.not-home-page{height:250px}
+  #page-header.not-home-page #site-title{font-size:30px}
+  .wall-tools:not([hidden]){bottom:12px;right:16px;gap:7px;font-size:12px}
+  #wall-motion{width:40px;height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+  #wall-film,#page-header.full_page{transition:none}
+  #page-header .scroll-down-effects{animation:none}
+}
