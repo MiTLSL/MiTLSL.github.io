@@ -1,0 +1,92 @@
+#content-inner.layout:has(#directory) {
+  max-width:1200px;
+  padding:38px 24px 64px;
+}
+#content-inner.layout > #directory {
+  background:none;
+  box-shadow:none;
+  padding:0;
+  border-radius:0;
+  overflow:visible;
+}
+#directory {
+  --ink:#223449;
+  --muted:#627487;
+  --line:#e3e9ef;
+  --accent:#146b99;
+  --tint:#ebf6fc;
+  width:100%;
+  color:var(--ink);
+  font-size:15px;
+  line-height:1.6;
+}
+[data-theme=dark] #directory {
+  --ink:#e2e7ef;
+  --muted:#a5b1c0;
+  --line:#363c44;
+  --accent:#83cfff;
+  --tint:#193345;
+}
+#directory :is(h2,h3,p) {color:inherit;margin:0}
+#directory a {color:inherit}
+#directory a:hover {color:var(--accent)}
+#directory h2 {font-size:22px}
+#directory.library {display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px}
+.subjects {position:sticky;top:84px;align-self:start}
+#directory .subject {display:flex;gap:13px;align-items:center;padding:12px 15px;border-radius:6px;margin:2px 0;font-weight:500}
+.subject span {margin-left:auto;font-size:14px;font-variant-numeric:tabular-nums}
+#directory .subject.sub {padding-left:44px;font-size:14px}
+#directory .subject[aria-current],#directory .subject:hover {background:var(--tint);color:var(--accent)}
+#directory .subject[aria-current] {font-weight:700}
+.subject i {opacity:.8}
+.shelf-heading,.entry-meta,.entry-tags,.graph-link {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.shelf-heading {justify-content:space-between;padding:3px 0 18px}
+#directory .shelf-heading p {margin-top:4px;font-size:14px;color:var(--muted)}
+#directory .graph-link,#directory .entry-meta a {color:var(--accent);font-weight:600}
+.graph-link {font-size:14px}
+.graph-link i:last-child {font-size:12px}
+.entry {display:flex;align-items:center;gap:24px;border-top:1px solid var(--line);padding:22px 0}
+.entry-cover {width:168px;aspect-ratio:1.75;overflow:hidden;flex:none;border-radius:6px;background:var(--tint)}
+.entry-cover img {display:block;width:100%;height:100%;object-fit:contain}
+.entry-cover:has(img[src$="HDF5.png"]) {background:white;border:1px solid var(--line)}
+.entry>div {min-width:0;overflow-wrap:anywhere}
+#directory .entry h3 {font-size:19px;line-height:1.5;margin:5px 0 8px}
+.entry-meta,.entry-tags {font-size:13px;color:var(--muted);gap:4px 14px}
+.entry-meta time {font-variant-numeric:tabular-nums}
+.entry-meta time:before {content:"·";margin-right:14px}
+.resources section {--tone:#2475a7}
+.resources section+section {margin-top:35px}
+.resources section:nth-child(2) {--tone:#148171}
+.resources section:nth-child(3) {--tone:#8253b0}
+.resources section:nth-child(4) {--tone:#b76329}
+.resources-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+.resource {display:flex;align-items:center;gap:14px;padding:19px 16px;border:1px solid var(--line);border-radius:8px}
+.resource:hover {border-color:var(--tone)}
+.resource-icon {display:grid!important;place-items:center;width:42px;height:42px;flex:none;border-radius:8px;font-size:21px;color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,transparent)}
+[data-theme=dark] .resource-icon {color:color-mix(in srgb,var(--tone) 45%,white)}
+.resource strong {font-size:17px;overflow-wrap:anywhere}
+.resource small {display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.resource i:last-child {margin-left:auto;align-self:flex-start;font-size:12px;color:var(--muted)}
+@media(max-width:1000px) {
+  #directory.library {grid-template-columns:184px minmax(0,1fr);gap:28px}
+  .resources-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .entry-cover {width:130px}
+}
+@media(max-width:760px) {
+  #content-inner.layout:has(#directory) {padding:18px 16px 32px}
+  #directory.library {display:block}
+  .subjects {display:flex;flex-wrap:wrap;position:static;gap:6px;margin-bottom:24px}
+  #directory .subject,#directory .subject.sub {font-size:14px;padding:6px 9px;gap:6px;margin:0}
+  .subject i {display:none}
+  .subject.sub:before {content:"↳"}
+  .subject span {font-size:12px;color:var(--muted)}
+  .entry {gap:13px;padding:16px 0}
+  .entry-cover {width:26%;aspect-ratio:1.15}
+  #directory .entry h3 {font-size:16px}
+  .entry-meta,.entry-tags {font-size:12px;gap:3px 8px}
+  .entry-meta time:before {margin-right:8px}
+  #directory h2 {font-size:19px}
+  .resources-grid {grid-template-columns:minmax(0,1fr);gap:10px}
+  .resource {padding:14px}
+  .resources section+section {margin-top:24px}
+}
