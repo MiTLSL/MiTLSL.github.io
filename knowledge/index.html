@@ -1,671 +1,144 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#030612">
-<title>Paper Galaxy · 3D 与具身智能论文星系</title>
-<style>
-:root{color-scheme:dark;--ink:#eef7ff;--muted:#9eafc8;--rule:#b2d4ff2e;--ice:#9de6ff;--pad:clamp(20px,2.7vw,56px);font-family:Inter,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:14px}
-*{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:#030612;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
-button{border:0;padding:0;background:transparent;color:inherit;font:inherit}
-button{cursor:pointer}button:disabled{opacity:.35;cursor:default}
-:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
-[hidden]{display:none!important}
-svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
-#universe,#stage,#light,#labels,#field,.vignette{position:fixed;inset:0}
-#universe{isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 49%,#070b1e,#030612 80%)}
-#field,#light{width:100%;height:100%;pointer-events:none}
-#disk{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;pointer-events:none;mix-blend-mode:screen;transition:opacity .45s}
-.vignette{pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#0205134a 95%),linear-gradient(180deg,#0204146e,transparent 15%,transparent 81%,#0204117d)}
-#stage{touch-action:none;cursor:grab;overflow:hidden}
-#stage.drag{cursor:grabbing}
-#labels{pointer-events:none}
-.star{position:absolute;top:0;left:0;pointer-events:auto;background:transparent;width:34px;height:34px;border-radius:50%;margin:-17px;color:var(--color);font-size:var(--font);white-space:nowrap;transition:opacity .32s;outline-offset:2px;line-height:1.22}
-.star[data-level="0"]:after{content:"";position:absolute;inset:0 1px -15px}
-.star span{position:absolute;top:17px;left:17px;color:color-mix(in srgb,var(--color) 34%,#fff);letter-spacing:.012em;white-space:nowrap;font-weight:500;text-shadow:0 1px 3px #000,0 0 5px #010415,0 0 10px #000,0 0 14px #000}
-.star[data-level="0"] span{color:white;font-weight:650;letter-spacing:.035em;text-shadow:0 0 12px #79deff8c,0 2px 6px #000,0 1px 3px #000}
-.star[data-level="1"] span{font-weight:600;color:#f2f9ff}
-.star[data-level="3"] span{opacity:.81}
-.star.hot span{color:#fff;opacity:1;text-shadow:0 0 7px var(--color),0 1px 5px #000}
-#stage.drag .star{pointer-events:none}
-.glass{border:1px solid var(--rule);background:linear-gradient(120deg,#142339a6,#0913269c);box-shadow:inset 0 1px #e1faff08,0 8px 32px #0104141f;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.icon-btn{display:grid;place-items:center;color:#c8daf1;width:42px;height:42px;border-radius:50%;position:relative;transition:color .18s,background .18s,border-color .18s}
-.icon-btn:hover,.icon-btn[aria-pressed=true],.icon-btn:focus-visible{color:#c0f3ff;background-color:#44749766;border-color:#a3e6ff88}
-.dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--color);box-shadow:0 0 9px var(--color)}
-#card{--color:#9de6ff;position:fixed;width:min(333px,calc(100vw - 40px));border-radius:17px;padding:20px 21px 19px;z-index:6;max-height:calc(100dvh - 2 * var(--pad));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff36 transparent;background:linear-gradient(143deg,color-mix(in srgb,var(--color) 8%,#081225ed),#050c1beb 78%);border-color:color-mix(in srgb,var(--color) 28%,transparent);box-shadow:0 18px 55px #0005}
-#card.hover{pointer-events:none;width:283px;padding:18px;max-height:none}
-
-#card.show{animation:reveal .19s ease-out}
-@keyframes reveal{from{opacity:0;transform:translateY(5px)}}
-.cap{display:flex;align-items:center;gap:9px;color:var(--color);font-size:11px;letter-spacing:.105em;padding-right:20px}
-#card h2{font-size:23px;line-height:1.32;font-weight:600;margin:12px 0 5px;overflow-wrap:anywhere;user-select:text}
-.pub{font:12px/1.6 "Segoe UI",sans-serif;color:#a9c1da;letter-spacing:.02em}
-#card p{user-select:text;color:#c2d1e3;font-size:13px;line-height:1.8;margin:12px 0}
-#card p.title{font-size:14px;line-height:1.5;color:#f0f6ff}
-#card p.note{color:#a3b7ce;padding-left:12px;border-left:1px solid var(--color)}
-a{color:var(--color);text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:5px;margin:2px 14px 2px 0}
-a:hover{text-decoration:underline}a svg{width:15px}
-.cardClose{position:absolute;right:8px;top:8px;width:32px;height:32px}
-.related{display:flex;gap:6px;flex-wrap:wrap}
-.relTitle{margin:16px 0 11px;border-top:1px solid var(--rule);padding-top:12px;color:#91a9c2;letter-spacing:.09em;font-size:12px}
-.related button{font-size:12px;color:#e1edff;border-radius:7px;padding:6px 8px;border:1px solid #bbdeff24;background:#8dc8ff0a;display:inline-flex;align-items:center;gap:7px}
-.related .dot{width:5px;height:5px}
-.related button:hover{background:#8dc8ff24}
-details{margin:12px 0 0;color:#b1c4d9;font-size:13px}
-details summary{cursor:pointer;color:#cfe4fb}
-@media(max-width:760px),(max-height:560px){
-#card:not(.hover){top:auto!important;bottom:0!important;left:0!important;right:0!important;width:auto;border-radius:20px 20px 0 0;max-height:44dvh;padding:18px 21px calc(21px + env(safe-area-inset-bottom))}
-#card h2{font-size:20px}
-}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-<meta name="generator" content="Hexo 5.4.2"></head>
-<body>
-<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<symbol id="s-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
-<symbol id="s-external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
-</svg>
-<main id="universe" aria-label="3D 与具身智能论文星系">
-<canvas id="field" aria-hidden="true"></canvas><canvas id="disk" aria-hidden="true"></canvas>
-<div class="vignette"></div>
-<section id="stage" aria-label="交互星图">
-<canvas id="light" aria-hidden="true"></canvas><div id="labels"></div>
-</section>
-<aside id="card" class="glass" hidden aria-label="论文信息"></aside>
-</main>
-<script>
-'use strict';
-
-// Standalone catalogue. Positions follow the three logarithmic arms in disk coordinates.
-const papers = [null,
-{"name":"ShapeNet","title":"ShapeNet: An Information-Rich 3D Model Repository","year":2015,"venue":"arXiv","authors":["Angel X. Chang","Thomas A. Funkhouser","Leonidas J. Guibas","Pat Hanrahan","Qixing Huang","Zimo Li","Silvio Savarese","Manolis Savva","Shuran Song","Hao Su","Jianxiong Xiao","Li Yi"],"subtopic":"大规模 CAD 物体库","summary":"ShapeNet 用 WordNet 组织不同类别的 CAD 模型，并记录朝向、尺寸和对称性等信息。搭建仿真物体库时，可以先按语义找模型，再检查尺度和姿态是否符合任务。","focus":"用 Binvox 估算体积时，容器的空腔和壁厚会影响质量估计。","url":"https://arxiv.org/abs/1512.03012"},
-{"name":"YCB","title":"The YCB object and Model set: Towards common benchmarks for manipulation research","year":2015,"venue":"ICAR","authors":["Berk Çallı","Arjun Singh","Aaron Walsman","Siddhartha S Srinivasa","Pieter Abbeel","Aaron M. Dollar"],"subtopic":"经典扫描物体资产库","summary":"YCB 把日用品实物和对应的扫描模型、物理属性配成一套基准。同一件物体可以用于真机抓取和仿真实验，方便比较不同方法在相同条件下的表现。","focus":"对照两篇论文看转台采集和泊松重建。底面、反光区域可能缺少实测深度。","url":"https://doi.org/10.1109/icar.2015.7251504","companion":"https://arxiv.org/abs/1502.03143"},
-{"name":"PartNet","title":"PartNet: A Large-Scale Benchmark for Fine-Grained and Hierarchical Part-Level 3D Object Understanding","year":2019,"venue":"CVPR","authors":["Kaichun Mo","Shilin Zhu","Angel X. Chang","Li Yi","Subarna Tripathi","Leonidas J. Guibas","Hao Su"],"subtopic":"部件级语义资产库","summary":"PartNet 把 24 类物体拆成层次化的部件。例如，一把椅子可以分出靠背、椅座和椅腿。部件边界为后续定义可操作区域和关节提供了起点。","focus":"先标出把手和抽屉，再判断哪些部件需要一起运动。","url":"https://doi.org/10.1109/cvpr.2019.00100"},
-{"name":"Replica","title":"The Replica Dataset: A Digital Replica of Indoor Spaces","year":2019,"venue":"arXiv","authors":["Julian Straub","Thomas J. Whelan","Lingni Ma","Yufan Chen","Erik Wijmans","Green, Simon","Jakob Julian Engel","Raul Mur-Artal","Carl Yuheng Ren","Shobhit Verma","Anton Clarkson","Mingfei Yan"],"subtopic":"高保真室内扫描场景","summary":"Replica 重建了 18 个室内场景，保留精细网格、HDR 纹理和实例标注。镜面与玻璃也有专门表示，适合研究机器人在室内移动时会看到什么。","focus":"沿着 SLAM、TSDF 融合和网格提取，追踪多帧深度如何变成房间表面。","url":"https://arxiv.org/abs/1906.05797"},
-{"name":"SAPIEN","title":"SAPIEN: A SimulAted Part-Based Interactive ENvironment","year":2020,"venue":"CVPR","authors":["Fanbo Xiang","Yuzhe Qin","Kaichun Mo","Yikuan Xia","Hao Zhu","Fangchen Liu","Minghua Liu","Hanxiao Jiang","Yifu Yuan","He Wang","Li Yi","Angel X. Chang"],"subtopic":"铰接交互资产底座","summary":"SAPIEN 把带关节的物体放进物理仿真环境。机器人可以推动抽屉、转动柜门，研究者也能在同一个场景里观察感知误差怎样影响操作。","focus":"用 URDF 核对移动关节的轴向与限位，再用抓取试验检查碰撞体。","url":"https://doi.org/10.1109/cvpr42600.2020.01111"},
-{"name":"3D-FRONT","title":"3D-FRONT: 3D Furnished Rooms with layOuts and semaNTics","year":2021,"venue":"ICCV","authors":["Huan Fu","Bowen Cai","Lin Gao","Lingxiao Zhang","Jiaming Wang","Cao Li","Qixun Zeng","Chengyue Sun","Rongfei Jia","Binqiang Zhao","Hao Zhang"],"subtopic":"合成室内布局资产库","summary":"3D-FRONT 提供由设计师布置的合成室内场景，包含房间布局、家具模型和纹理。它适合研究物体之间的空间关系，以及家具摆放如何改变通行空间。","focus":"留意家具模型和布局如何组合，以及哪些物体仍可独立移动。","url":"https://doi.org/10.1109/iccv48922.2021.01075"},
-{"name":"HM3D","title":"Habitat-Matterport 3D Dataset (HM3D): 1000 Large-scale 3D Environments for Embodied AI","year":2021,"venue":"arXiv","authors":["Santhosh Kumar Ramakrishnan","Aaron Gokaslan","Erik Wijmans","Oleksandr Maksymets","Alexander Clegg","John Turner","Eric Undersander","Wojciech Galuba","Andrew Westbury","Angel X. Chang","Manolis Savva","Yili Zhao"],"subtopic":"高保真室内扫描场景","summary":"HM3D 收录了 1,000 个真实建筑尺度的三维重建环境，涵盖住宅、商店等空间。用不同建筑划分训练集和测试集，可以考察导航策略到了陌生环境后是否仍然有效。","focus":"多站位扫描能保留室内布局，抽屉内部和导轨仍需单独采集。","url":"https://arxiv.org/abs/2109.08238"},
-{"name":"ABO","title":"ABO: Dataset and Benchmarks for Real-World 3D Object Understanding","year":2022,"venue":"CVPR","authors":["Jasmine Collins","Shubham Goel","Kenan Deng","Achleshwar Luthra","Leon L. Xu","Erhan Gündoğdu","Xi Zhang","Tomás F. Yago Vicente","T.L. Dideriksen","Himanshu Arora","Matthieu Guillaumin","Jitendra Malik"],"subtopic":"真实材质 3D 物体库","summary":"ABO 把商品照片、元数据与带物理材质的三维模型对应起来。给定同一件商品，可以对照实拍和渲染图，分析几何、材质与光照各自带来的差异。","focus":"第 3 节和表 4 介绍材质建模与估计。表面的渲染粗糙度和接触摩擦要分别标定。","url":"https://doi.org/10.1109/cvpr52688.2022.02045"},
-{"name":"AKB-48","title":"AKB-48: A Real-World Articulated Object Knowledge Base","year":2022,"venue":"CVPR","authors":["Liu Liu","Wenqiang Xu","Haoyuan Fu","Sucheng Qian","Qiaojun Yu","Han Yang","Cewu Lu"],"subtopic":"铰接交互资产底座","summary":"AKB-48 收集了 48 类、2,037 个真实铰接物体模型。它用知识图谱组织部件结构、物理属性和语义，便于对照真实物体与合成模型的运动方式。","focus":"第 3 节区分部件称量、惯量近似和摩擦查表，留意这些参数各自的来源。","url":"https://doi.org/10.1109/cvpr52688.2022.01439"},
-{"name":"CoACD","title":"Approximate convex decomposition for 3D meshes with collision-aware concavity and tree search","year":2022,"venue":"ACM TOG","authors":["Xinyue Wei","Minghua Liu","Zhan Ling","Hao Su"],"subtopic":"物理碰撞网格分解","summary":"CoACD 在凸分解时考虑碰撞误差，并用树搜索选择切分方案。以烤面包机为例，碰撞模型要留出插槽，才能让物体在仿真中真正插进去。","focus":"第 7.3 节按抽屉统计五次内至少打开一次的比例，比较不同分解方法能否保留把手孔。","url":"https://doi.org/10.1145/3528223.3530103"},
-{"name":"GSO","title":"Google Scanned Objects: A High-Quality Dataset of 3D Scanned Household Items","year":2022,"venue":"ICRA","authors":["Laura Downs","Anthony G. Francis Jr.","Nate Koenig","Brandon Kinman","Ryan Hickman","Krista Reymann","Thomas Barlow McHugh","Vincent Vanhoucke"],"subtopic":"经典扫描物体资产库","summary":"Google Scanned Objects 提供上千件家居用品的三维扫描模型，并为 Gazebo 和 Bullet 做了预处理。它能扩充操作场景中物体的形状与外观。","focus":"第 III 节介绍结构光与 ICP 配准。这里的 SDF 文件描述仿真模型，和重建中的有符号距离函数含义不同。","url":"https://doi.org/10.1109/icra46639.2022.9811809"},
-{"name":"BEHAVIOR-1K","title":"BEHAVIOR-1K: A Human-Centered, Embodied AI Benchmark with 1,000 Everyday Activities and Realistic Simulation","year":2023,"venue":"CoRL","authors":["Chengshu Li","Ruohan Zhang","Josiah Wong","Cem Gökmen","Sanjana Srivastava","Roberto Martín-Martín","Chen Wang","Gabrael Levine","Wensi Ai","Benjamin Martinez","Hang Yin","Michael Lingelbach","Minjune Hwang","Ayano Hiranaka","Sujay Garlanka","Arman Aydin","Sharon Lee","Jiankai Sun","Mona Anvari","Manasi Sharma","Dhruva Bansal","Samuel Hunter","Kyu-Young Kim","Alan Lou","Caleb R Matthews","Ivan Villa-Renteria","Jerry Huayang Tang","Claire Tang","Fei Xia","Yunzhu Li","Silvio Savarese","Hyowon Gweon","C. Karen Liu","Jiajun Wu","Li Fei-Fei"],"subtopic":"日常交互资产基准","summary":"BEHAVIOR-1K 用 BDDL 描述 1,000 项日常活动，在 OmniGibson 里模拟物体和关节状态。把物品收进抽屉和收好后关上抽屉，成功条件相差一个关节状态。","focus":"对照表 4 的辅助抓取与全物理抓取，区分动作选择错误和夹爪实际执行失败。","url":"https://arxiv.org/abs/2403.09227"},
-{"name":"Objaverse-XL","title":"Objaverse-XL: A Universe of 10M+ 3D Objects","year":2023,"venue":"NeurIPS","authors":["Matt Deitke","Ruoshi Liu","Matthew Wallingford","Huong Ngo","Oscar Michel","Aditya Kusupati","Alan Fan","Christian Laforte","Vikram Voleti","Samir Yitzhak Gadre","Eli VanderBilt","Aniruddha Kembhavi","Carl Vondrick","Georgia Gkioxari","Kiana Ehsani","Ludwig Schmidt","Ali Farhadi"],"subtopic":"千万级开放 3D 资产库","summary":"Objaverse-XL 汇集超过一千万个三维资产，包括人工模型和摄影测量扫描件。研究者用多视角渲染图训练 Zero123-XL，给定一张照片和相机运动就能生成新视角。","focus":"第 3、4 节介绍数据质量与视角生成。生成的背面仍需核验几何和实际尺度。","url":"https://arxiv.org/abs/2307.05663"},
-{"name":"Objaverse","title":"Objaverse: A Universe of Annotated 3D Objects","year":2023,"venue":"CVPR","authors":["Matt Deitke","Dustin Schwenk","Jordi Salvador","Luca Weihs","Oscar Michel","Eli VanderBilt","Ludwig Schmidt","Kiana Ehsani","Aniruddha Kembhavi","Ali Farhadi"],"subtopic":"百万级开放 3D 资产库","summary":"Objaverse 汇集超过 80 万个带文字说明、标签或动画的三维模型。在室内导航实验中，作者对选中的资产合并网格、减面、烘焙纹理，再用 V-HACD 生成碰撞体。","focus":"室内导航可以合并部分网格。若要开抽屉，应在合并前保留可动部件。","url":"https://arxiv.org/abs/2212.08051"},
-{"name":"OmniObject3D","title":"OmniObject3D: Large-Vocabulary 3D Object Dataset for Realistic Perception, Reconstruction and Generation","year":2023,"venue":"CVPR","authors":["Tong Wu","Jiarui Zhang","Xiao Fu","Yuxin Wang","Jiawei Ren","Liang Pan","Wayne Wu","Lei Yang","Jiaqi Wang","Chen Qian","Dahua Lin","Ziwei Liu"],"subtopic":"经典扫描物体资产库","summary":"OmniObject3D 收录 190 类、6,000 件真实物体。专业扫描提供参考几何，手机环拍视频记录实物外观，可以用来比较视角数量对表面重建精度的影响。","focus":"第 3 节用标定板恢复尺度。表 5、表 6 的 Chamfer 距离适合同一实验内比较，不能直接当毫米读。","url":"https://arxiv.org/abs/2301.07525"},
-{"name":"ScanNet++","title":"ScanNet++: A High-Fidelity Dataset of 3D Indoor Scenes","year":2023,"venue":"ICCV","authors":["Chandan Yeshwanth","Yueh-Cheng Liu","Matthias Nießner","Angela Dai"],"subtopic":"高保真室内扫描场景","summary":"ScanNet++ 记录了 460 个室内场景。研究团队把激光扫描点云、单反照片和 iPhone 采集的 RGB-D 数据配准到同一坐标系，再分块重建房间表面。","focus":"附录 A.1 中的 1 mm 用于点云合并和顶点拼接。判断夹爪能否穿过狭缝，还要考虑遮挡和配准误差。","url":"https://doi.org/10.1109/iccv51070.2023.00008"},
-{"name":"Digital Twin Catalog","title":"Digital Twin Catalog: A Large-Scale Photorealistic 3D Object Digital Twin Dataset","year":2025,"venue":"CVPR","authors":["Zhao Dong","Ka Chen","Zhaoyang Lv","Hong-Xing Yu","Yunzhi Zhang","Cheng Zhang","Yufeng Zhu","Stephen Tian","Zhengqin Li","Geordie Moffatt","Sean Christofferson","James Fort"],"subtopic":"数字孪生资产目录","summary":"Digital Twin Catalog（DTC）收录 40 类、2,000 件实物。结构光扫描记录形状，多光源和多视角拍摄记录表面反射，让同一物体能在不同光照下重新渲染。","focus":"第 3 节将单件约 20 分钟的扫描与约 4 小时的 4K 材质后处理分开计时。高光表面还可能需要人工修整。","url":"https://doi.org/10.1109/cvpr52734.2025.00079"},
-{"name":"RoboVerse","title":"RoboVerse: Towards a Unified Platform, Dataset and Benchmark for Scalable and Generalizable Robot Learning","year":2025,"venue":"arXiv","authors":["Haoran Geng","Feishi Wang","Songlin Wei","Yuyang Li","Bangjun Wang","Boshi An","Charlie Tianyue Cheng","Haozhe Lou","Peihao Li","Yen-Jen Wang","Yutong Liang","Dylan Goetting"],"subtopic":"统一仿真资产平台","summary":"RoboVerse 用 MetaSim 统一配置机器人、物体、传感器、任务和物理参数。已有示范、策略执行和运动规划都能提供轨迹，便于在不同仿真器中回放同一动作。","focus":"表 V 中，真机抓取成功得 1 分，接触目标可得 0.5 分。仅凭 7/10 的得分，无法推算出完整抓取的成功率。","url":"https://arxiv.org/abs/2504.18904v1"},
-{"name":"机器人三维场景表示综述","title":"What Is The Best 3D Scene Representation for Robotics? From Geometric to Foundation Models","year":2025,"venue":"arXiv","authors":["Tianchen Deng","Yue Pan","Shenghai Yuan","Li Dong","Chen Wang","Mingrui Li","Long Chen","Lihua Xie","Danwei Wang","Jingchuan Wang","Javier Civera","Hesheng Wang"],"subtopic":"机器人 3D 表征综述","summary":"机器人在感知、建图、定位、导航和操作时，需要查询不同信息。网格、NeRF 和 3DGS 描述外观与形状，占据栅格和距离场帮助规划避障，场景图和运动学树记录部件关系。","focus":"以打开抽屉为例，关节树能给出滑动方向。抽屉伸出后，规划器还需要更新障碍物的位置。","url":"https://arxiv.org/abs/2512.03422"},
-{"name":"具身智能与机器人仿真三维生成综述","title":"3D Generation for Embodied AI and Robotic Simulation: A Survey","year":2026,"venue":"arXiv","authors":["Tianwei Ye","Yifan Mao","Minwen Liao","Jian Liu","Chunchao Guo","Dazhao Du","Quanxin Shou","Fangqi Zhu","Song Guo"],"subtopic":"具身 3D 资产生成综述","summary":"这篇综述沿着生成单件资产、组装交互环境、迁移到真机的顺序梳理三维生成方法。每一步都可以追问，生成的数据怎样影响机器人完成任务的能力？","focus":"比较训练数据时，记录替换了哪些资产、哪些条件保持不变，以及最终在仿真还是真机上测试。","url":"https://arxiv.org/abs/2604.26509"},
-{"name":"三维场景生成综述","title":"3D Scene Generation: A Survey","year":2026,"venue":"IJCV","authors":["Haozhe Xie","Beichen Wen","Zhaoxi Chen","Fangzhou Hong","Ziwei Liu"],"subtopic":"3D 场景生成综述","summary":"综述整理了程序化生成、神经三维生成、图像驱动和视频驱动等路线。比较这些方法时，可以追踪房间边界、物体尺寸和相对位置分别由哪一步决定。","focus":"试着从一张生成图追溯到三维布局，看看哪些尺寸有实测依据，哪些来自深度估计，哪些还需要碰撞检查。","url":"https://doi.org/10.1007/s11263-026-02999-6"},
-{"name":"ManiTwin","title":"ManiTwin: Scaling Data-Generation-Ready Digital Object Dataset to 100K","year":2026,"venue":"arXiv","authors":["Kaixuan Wang","Tianxing Chen","Jiawei Liu","Honghao Su","Shaolong Zhu","Minxuan Wang","Zixuan Li","Yue Chen","Huan-ang Gao","Yusen Qin","Jiawei Wang","Qixuan Zhang"],"subtopic":"Sim-Ready 大规模资产库","summary":"ManiTwin 从单张图像生成物体资产，估计尺度、质量和摩擦，标出功能点。GraspGen 给出六自由度抓取姿态，再通过闭合接触和运动稳定性测试筛选候选。","focus":"表 4 中，每件物体平均有 81.63 个候选，保留 62.14 个。76.13% 是候选通过率。把勺子放进抽屉后，还要检查柜沿会不会挡住夹爪。","url":"https://arxiv.org/abs/2603.16866"},
-{"name":"Physicl Scenes","title":"Physicl Scenes: An Artist-created 3D Dataset for Learning Perception and Action","year":2026,"venue":"arXiv","authors":["Yueh-Cheng Liu","Snehal Jauhri","Matthias Nießner","Angela Dai"],"subtopic":"艺术家级物理场景库","summary":"Physicl Scenes 收录美术师制作和筛选的 6,499 个场景。物体与部件标注让移动抓取实验能分别回答两个问题，机器人拿起了物体吗？夹爪抓对了部位吗？","focus":"表 8 要求抬高 5 cm 并保持 2 秒才算抓取成功。对有部位标注的物体，正确部位接触率只在成功抓取中统计。","url":"https://arxiv.org/abs/2611.33137"},
-{"name":"RealMobility-117K","title":"RealMobility-117K: A Realistic Articulated Object Dataset via Aligning Video Motion with 3D Generation","year":2026,"venue":"arXiv","authors":["Puxin Yan","Hui-Ze Tan","Yuanzheng Zhao","Liu Liu","Hongyi Chen","Badi Li","Ruicheng Zhang","Sicheng Yu","Zhizhong Su","Wei Sui","Yi Ma","Yuan Liu"],"subtopic":"铰接交互资产底座","summary":"RealMobility 从生成视频中推断物体怎样运动。CUPID 借助 UV 对应关系对齐固定部分，分离可动部件，再用视频轨迹拟合关节轴。数据集含 89 类、117,130 件经人工检查的关节资产。","focus":"图 6 在不同引擎中分别演示拉抽屉、开柜门和掀盖。复现某件实物时，还要实测它的关节方向和行程。","url":"https://arxiv.org/abs/2611.41540"},
-{"name":"Kubric","title":"Kubric: A scalable dataset generator","year":2022,"venue":"CVPR","authors":["Klaus Greff","Francois Belletti","Lucas Beyer","Carl Doersch","Yilun Du","Daniel Duckworth","David J. Fleet","Dan Gnanapragasam","Florian Golemo","Charles Herrmann","Thomas Kipf","Abhijit Kundu"],"subtopic":"经典程序化数据管线","summary":"Kubric 先用 PyBullet 模拟刚体运动，把轨迹转为关键帧，再交给 Blender 渲染。相机参数、物体轨迹和碰撞事件可以与深度、分割、光流逐帧对照。","focus":"读第 3 节时，可以跟踪一把滑落的勺子，找出首次碰撞的时刻，再看前后两帧的光流如何变化。","url":"https://doi.org/10.1109/cvpr52688.2022.00373"},
-{"name":"ProcTHOR","title":"ProcTHOR: Large-Scale Embodied AI Using Procedural Generation","year":2022,"venue":"NeurIPS","authors":["Matt Deitke","Eli VanderBilt","Alvaro Herrasti","Luca Weihs","Kiana Ehsani","Jordi Salvador","Winson Han","Eric Kolve","Aniruddha Kembhavi","Roozbeh Mottaghi"],"subtopic":"经典程序化场景生成","summary":"ProcTHOR 按房间规格和物体组合生成住宅，在间隔 0.25 m 的网格上用广度优先搜索检查连通性。每个房间至少要有 5 个可达位置，否则重新采样。","focus":"表 3 中，训练住宅从 10 增至 10,000 时，HM3D 上的目标导航成功率先升后降再回升。能走到柜前，还需另测能否拉开抽屉。","url":"https://doi.org/10.52202/068431-0433"},
-{"name":"BlenderProc2","title":"BlenderProc2: A Procedural Pipeline for Photorealistic Rendering","year":2023,"venue":"JOSS","authors":["Maximilian Denninger","Dominik Winkelbauer","Martin Sundermeyer","Wout Boerdijk","Markus Knauer","Klaus H. Strobl","Matthias Humt","Rudolph Triebel"],"subtopic":"经典程序化数据管线","summary":"BlenderProc2 可以采样物体位姿和相机位置，调节光照与材质，模拟结构光观测。深度、法线、分割和位姿标注可按任务需要导出为 HDF5、BOP 或 COCO 等格式。","focus":"参考第 2 页的相机和光照设置，固定柜体几何与动作，只改变视角和光照，就能检查把手定位是否稳定。","url":"https://doi.org/10.21105/joss.04901"},
-{"name":"Infinigen","title":"Infinite Photorealistic Worlds Using Procedural Generation","year":2023,"venue":"CVPR","authors":["Alexander Raistrick","Lahav Lipson","Zeyu Ma","Lingjie Mei","Mingzhe Wang","Yiming Zuo","Karhan Kayan","Hongyu Wen","Beining Han","Yihan Wang","Alejandro Newell","Hei Law"],"subtopic":"全程序化世界生成","summary":"Infinigen 用随机数学规则生成地形、植被和动物的形状与材质，再把 Blender 节点图转换成可编辑的 Python 程序，便于控制自然场景的变化。","focus":"图 3、图 4 展示了自然资产的构造方法。借用这个思路做抓取实验，可以独立改变把手宽度、厚度和净空。","url":"https://doi.org/10.1109/cvpr52729.2023.01215"},
-{"name":"LayoutGPT","title":"LayoutGPT: Compositional Visual Planning and Generation with Large Language Models","year":2023,"venue":"NeurIPS","authors":["Weixi Feng","Wanrong Zhu","Tsu-Jui Fu","Varun Jampani","Arjun Akula","Xuehai He","S Basu","Xin Eric Wang","William Yang Wang"],"subtopic":"LLM 室内布局规划","summary":"LayoutGPT 用类似 CSS 的格式向语言模型展示布局示例。模型输出物体类别、尺寸、位置和朝向，系统再检索三维资产，按规划摆放到房间中。","focus":"表 5 中，GPT-3.5 生成的卧室有 43.26% 出现越界，客厅为 73.58%。只要一件家具越界，整个场景就计入统计。","url":"https://doi.org/10.52202/075280-0802"},
-{"name":"ARCHITECT","title":"Architect: Generating Vivid and Interactive 3D Scenes with Hierarchical 2D Inpainting","year":2024,"venue":"NeurIPS","authors":["Yian Wang","Xiaowen Qiu","Jiageng Liu","Zhehuan Chen","Jiting Cai","Yufei Wang","Tsun-Hsuan Johnson Wang","Xian Zhou","Chuang Gan"],"subtopic":"层次化交互场景合成","summary":"ARCHITECT 从空房间开始逐层补绘家具和小物件。它用未改动区域的已知深度校正预测深度，再反投影成点云，估计物体包围盒，据此检索或生成资产。","focus":"对照图 2 和附录 A，看大件怎样借助墙面、地面定位，小件怎样借助承载它们的家具定位。放好柜子后还要检查柜门的开启空间。","url":"https://doi.org/10.52202/079017-2158"}
-];
-
-const $=s=>document.querySelector(s);
-const PI=Math.PI, TAU=2*PI, {sin,cos,log,exp,abs,pow,hypot,max,min}=Math;
-const clamp=(v,a=0,b=1)=>max(a,min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const small=matchMedia('(max-width:760px), (max-height:560px)');
-const colors=['#a2faff','#65bdff','#ffad63','#5df5d6','#ff86bc','#ffd382','#ba93ff'];
-const groupNames=['银心 · 三维物体基准','物体资产与数据集','可动部件与具身操作','室内场景与程序化生成','综述与前沿方向'];
-const groupTags=['银心','第一旋臂','第二旋臂','第三旋臂','外围脉冲星群'];
-const levelNames=['银心超巨星','旋臂主序星','常规恒星','矮星'];
-function spiral(a,r,offset=0) {
- const t=-.87+a*TAU/3+1.54*log(r/535)+offset;
- const x=cos(t)*r,y=.605*sin(t)*r;
- return [.993*x+.116*y,-.116*x+.993*y];
-}
-// id, arm, stellar class, orbital radius, local offset (satellite / companion), tint, short label
-const spec=[
- [1,0,0,0,0,0],
- [14,1,1,152,0,10],[13,1,2,192,-94,-7],
- [8,1,2,280,-5,-2],[17,1,3,340,-15,-31,1,'DTC'],
- [11,1,2,410,7,31],[2,1,2,469,16,-6],[15,1,2,572,3,-6],
- [3,2,1,158,-8,-29],[5,2,1,219,10,-16],[9,2,3,172,43,-107],
- [10,2,3,278,-9,47,6],[24,2,2,269,126,-26,2,'RealMobility'],
- [12,2,2,395,62,5],[18,2,3,528,28,-6],
- [6,3,1,155,31,25],[7,3,1,239,-5,10],[4,3,1,269,21,99],[16,3,1,307,1,24],
- [23,3,3,348,13,-73,3,'Physical Scenes'],
- [26,3,1,382,-5,8,5],[29,3,2,462,0,0,5],[30,3,3,532,-5,-4,5],
- [25,3,1,621,39,-7,5],[27,3,3,693,45,-20,5],[28,3,2,658,202,-19,5],
- [21,4,3,0,-470,186,4,'场景生成综述'],
- [19,4,3,0,407,-179,4,'三维表示综述'],[20,4,2,0,539,-122,4,'具身生成综述'],[22,4,2,0,578,6,2]
-];
-const stage=$('#stage'), sky=$('#disk'), field=$('#field'), canvas=$('#light'), ctx=canvas.getContext('2d'), card=$('#card');
-const nodeById=new Map();
-const stars=spec.map(([id,arm,level,r,u,v,tint=arm,short])=>{
- const p=papers[id], name=short||p.name, color=colors[tint];
- const [x,y]=r?spiral(arm-1,r):[0,0];
- const el=document.createElement('button'),label=document.createElement('span');
- el.className='star';el.dataset.id=id;el.dataset.level=level;el.style.setProperty('--color',color);
- el.setAttribute('aria-label',name+' · '+groupNames[arm]+' · '+p.year);
- label.textContent=name;el.append(label);$('#labels').append(el);
- const s={id,arm,level,name,color,tint,x:x+u,y:y+v,p,el,label,links:[],dim:1};
- nodeById.set(id,s);return s;
-});
-const node=id=>nodeById.get(id);
-// From, to, link style (main, bridge, gravitational pair or triad), transverse curvature
-const routes=[
- [1,14,0,-.18],[14,13,2,.18],[1,8,0,.13],[8,17,0,-.14],[8,11,0,-.18],[1,11,1,-.23],[11,15,0,.13],[11,2,2,-.16],
- [1,3,0,-.15],[3,5,2,-.14],[3,9,0,-.15],[5,24,0,-.19],[5,12,0,-.16],[12,18,0,-.14],[5,10,0,.13],
- [1,6,0,-.21],[6,26,0,.16],[26,29,0,.15],[29,30,0,.14],
- [6,25,1,-.064],[25,27,0,.19],[25,28,0,.18],
- [6,7,1,-.14],[6,16,1,.085],[7,4,2,-.18],[4,16,2,-.18],[16,7,2,-.13],[16,23,0,-.15],
- [29,21,0,.16],[19,20,2,-.12],[20,22,0,-.16]
-];
-const edges=routes.map(([i,j,type,bend],k)=>{
- const a=node(i),b=node(j);
- a.links.push(b);b.links.push(a);
- return {a,b,type,bend,phase:(.337*k)%1,dim:1,shine:0};
-});
-const $dot=c=>'<i class="dot" style="--color:'+c+'"></i>';
-const icon=n=>'<svg aria-hidden="true"><use href="#s-'+n+'"/></svg>';
-const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-function prng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
-function glow(c,x,y,r,col,a=1) {
- const g=c.createRadialGradient(x,y,0,x,y,r);
- g.addColorStop(0,col);g.addColorStop(.28,col+'99');g.addColorStop(.65,col+'2b');g.addColorStop(1,col+'00');
- c.globalAlpha=a;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.globalAlpha=1;
-}
-
-
-// Generate a turbulent gas density field once. The arms share phase, pitch and
-// projection with the stars; a warped noise field separates bright knots and dark lanes.
-function gasImage(W,H) {
- const table=new Float32Array(256*256);let z=2767;
- for(let i=0;i<table.length;i++)table[i]=(z=Math.imul(z,1664525)+1013904223>>>0)/4294967296;
- function noise(x,y) {
-   const i=Math.floor(x),j=Math.floor(y),p=i&255,q=(i+1)&255,u=(j&255)*256,v=((j+1)&255)*256;
-   x-=i;y-=j;x=x*x*(3-2*x);y=y*y*(3-2*y);
-   const a=table[u+p]*(1-x)+table[u+q]*x;
-   return a*(1-y)+(table[v+p]*(1-x)+table[v+q]*x)*y;
- }
- const data=new Uint8ClampedArray(W*H*4);
- const tau=2*Math.PI,arm=tau/3;
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){
-   const x=(i-W*.5)*1800/W,y=(j-H*.5)*1260/H;
-   const sx=x*.993-y*.116, sy=(x*.116+y*.993)/.605;
-   const r=Math.sqrt(sx*sx+sy*sy)+.1;
-   let k=4*(j*W+i);
-   data[k+3]=255;
-   if(r>955) continue;
-   const t=Math.atan2(sy,sx)+.87-1.54*Math.log(r/535);
-   const a=Math.round(t/arm),id=(a%3+3)%3;
-   const dx=noise(x*.008+13,y*.009)-.5,dy=noise(x*.007,y*.011+19)-.5;
-   const xx=x+dx*40+dy*18, yy=y+dy*32;
-   const l=noise(xx*.014,yy*.017),m=noise(xx*.033,yy*.042);
-   const h=noise(xx*.077,yy*.093),f=noise(xx*.183,yy*.195);
-   const detail=noise(xx*.39,yy*.42);
-   const turb=.27*l+.24*m+.19*h+.17*f+.13*detail;
-   const field=dx*.17+dy*.18+.33*l+.19*m+.09*h+.06*f+.05*detail+.14;
-   const offset=(t-a*arm)*r/(r+100);
-   const d=offset+(dx*.12+dy*.19+(l-.5)*.13+(m-.5)*.049+(h-.5)*.018);
-   const fall=Math.min(1,Math.max(0,(914-r)/410));
-   const taper=fall*fall*(3-2*fall);
-   const band=Math.exp(-d*d*13),ridge=Math.exp(-d*d*110);
-   const lane=d+.067+(m-.5)*.048+(h-.5)*.018;
-   const dark=1-.88*Math.exp(-lane*lane*530)*(.4+turb);
-   const fil=d-.12+.04*Math.sin(r*.023)+(m-.5)*.04;
-   const filament=Math.exp(-fil*fil*680);
-   const n=Math.max(.02,field-.17)*2.82;
-   const bright=Math.pow(turb*1.85,3.2);
-   const rim=Math.min(1,r/120);
-   const density=(.15+.85*rim)*taper*dark*(.1+.90*n*n)*(.50+bright*.53);
-   const flux=density*(band*31+ridge*29+filament*12+Math.exp(-d*d*4)*10);
-   const v=flux/(1+.0031*flux);
-   const pin=Math.max(0,(turb-.48)*3.6);
-   const sparkle=pin*pin*ridge*20*taper;
-   const base=Math.exp(-r*r/118000)*8+Math.exp(-r*r/9000)*24;
-   const gold=Math.max(0,Math.min(1,(r-305)/110+dy*.52));
-   let red,green,blue;
-   if(id===0){red=.29;green=.62;blue=1.2}
-   else if(id===1){red=1.06;green=.477;blue=.195}
-   else{red=.12+gold*.99;green=.97-gold*.28;blue=.88-gold*.6}
-   const c=Math.min(1,(r/145)**2);
-   const dust=Math.exp(-r*r/600000)*Math.max(0,field-.31)*20;
-   const border=Math.min(1,(955-r)/110);
-   data[k]=((red*c+.56*(1-c))*v+base*.69+sparkle+dust*.61)*border;
-   data[k+1]=((green*c+.95*(1-c))*v+base*1.3+sparkle+dust*.64)*border;
-   data[k+2]=((blue*c+1.25*(1-c))*v+base*1.75+sparkle+dust*1.3)*border;
- }
- return data;
-}
-const SW=1800,SH=1260,quality=1.4;
-sky.width=SW*quality;sky.height=SH*quality;
-const gas=sky.getContext('2d',{alpha:false});
-const sparks=[];
-function drawDisk(pixels){
- gas.putImageData(new ImageData(pixels,sky.width,sky.height),0,0);
- gas.save();gas.scale(quality,quality);gas.translate(SW/2,SH/2);
- gas.globalCompositeOperation='lighter';
- const rnd=prng(9705),gauss=()=>rnd()+rnd()+rnd()+rnd()-2;
- const tint=(a,r)=>a===0?'#4c9fff':a===1?'#ff843e':r<345?'#32f3d8':'#ffb958';
- for(let a=0;a<3;a++) {
-   for(let i=0;i<155;i++){
-    const r=40+rnd()*700, [x,y]=spiral(a,r,gauss()*.19);
-    glow(gas,x,y,22+rnd()*88,tint(a,r),(.007+.019*rnd())*clamp((770-r)/250));
-   }
- }
- for(const [x,y,r,c,o] of [[430,-167,146,4,.081],[539,-103,110,4,.105],[561,-37,100,4,.061],[-465,176,120,4,.079],[-129,174,164,3,.099],[-435,-121,110,5,.054],[-388,-144,80,5,.043],[342,10,137,2,.038],[-204,-35,113,1,.053],[-485,-65,157,5,.054],[10,2,163,0,.18],[0,0,65,0,.19]])glow(gas,x,y,r,colors[c],o);
- // Tapered filaments embedded in each arm, plus rose-coloured peripheral associations.
- function dust(x,y,col,p){
-   const size=.33+1.18*Math.pow(rnd(),5);
-   gas.fillStyle=rnd()<.57?col:'#d9edff';
-   gas.globalAlpha=p*(.09+.7*Math.pow(rnd(),2.5));
-   gas.fillRect(x,y,size,size);
-   if(rnd()<.019&&p>.28){
-     glow(gas,x,y,size*3.7,col,.29*p);
-     if(rnd()<.38)sparks.push({x,y,phase:rnd()*TAU,v:.38+rnd()*.95});
-   }
- }
- for(let a=0;a<3;a++){
-   for(let i=0;i<19200;i++){
-     const r=22+Math.pow(rnd(),.82)*820,off=gauss()*(i%3===0?.13:.46)+.046*sin(.024*r+a);
-     const [x,y]=spiral(a,r,off),f=clamp((830-r)/300);
-     dust(x+gauss()*13,y+gauss()*14,tint(a,r),f*clamp(r/110)*(.52+rnd()*.45));
-   }
-   for(let i=0;i<72;i++){
-    const r=rnd()*565+95,[x,y]=spiral(a,r,gauss()*.22),s=rnd()*24+5;
-    for(let j=0;j<65;j++)dust(x+gauss()*s*1.7,y+gauss()*s,tint(a,r),.72);
-   }
- }
- for(let i=0;i<3050;i++){
-   const t=rnd(),x=i%3?366+t*220:-469,y=i%3?-184+t*t*185:175;
-   dust(x+gauss()*69,y+gauss()*52,colors[4],.58);
- }
- for(let i=0;i<3700;i++){
-   const a=rnd()*TAU,r=8+pow(rnd(),1.7)*124;
-   dust(cos(a)*r,sin(a)*r*.45-cos(a)*r*.17,colors[0],clamp(1-r/135)*.93);
- }
- gas.restore();
- sky.dataset.ready='true';paint();
-}
-function makeDisk(){
- let worker,url;
- try{
-   const src='const render='+gasImage.toString()+';onmessage=e=>{const p=render(...e.data);postMessage(p,[p.buffer])}';
-   url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
-   worker=new Worker(url);
-   const cleanup=()=>{worker.terminate();URL.revokeObjectURL(url)};
-   worker.onmessage=e=>{cleanup();drawDisk(e.data)};
-   worker.onerror=e=>{e.preventDefault();cleanup();drawDisk(gasImage(sky.width,sky.height))};
-   worker.postMessage([sky.width,sky.height]);
- }catch(e){if(url)URL.revokeObjectURL(url);drawDisk(gasImage(sky.width,sky.height))}
-}
-function makeField(){
- const c=field.getContext('2d'),rnd=prng(947);
- c.setTransform(dpr,0,0,dpr,0,0);
- c.globalCompositeOperation='lighter';
- for(let i=0;i<W*H/292;i++){
-   const x=rnd()*W,y=rnd()*H,r=.36+1.15*rnd()**5;
-   const color=rnd()<.84?'#bcdcff':'#ffe3c4';
-   if(r>1.32&&rnd()<.42)glow(c,x,y,3.5,color,.21);
-   c.fillStyle=color;c.globalAlpha=.12+.73*rnd()**2;c.fillRect(x,y,r,r);
- }
- c.globalAlpha=1;
-}
-
-
-let W,H,dpr,fit,portrait,zoom=1,panX=0,panY=0,centerX=0,centerY=0,focusId=0,pinned=0,hovered=0;
-let clock=0,parX=0,parY=0,mx=0,my=0,frame=0,move=null,prev=0;
-const touchPts=new Map();
-let moving=false,transition=0;
-const sprites=new Map();
-function sprite(col,level){
- const key=col+level;
- if(sprites.has(key))return sprites.get(key);
- const N=460,im=mk(N,N),c=im.getContext('2d');
- c.translate(N/2,N/2);c.scale(2,2);c.globalCompositeOperation='lighter';
- const rad=[13,6.7,4.8,3.1][level],a=level===0;
- glow(c,0,0,rad*8,col,.23);
- glow(c,0,0,rad*4.6,col,.34);
- glow(c,0,0,rad*2.7,col,.56);
- glow(c,0,0,rad*1.65,col,.85);
- const rays=(length,width,alpha)=>{
-   const g=c.createLinearGradient(0,0,length,0);
-   g.addColorStop(0,'#ffffff');g.addColorStop(.28,col+'ca');g.addColorStop(.65,col+'58');g.addColorStop(1,col+'00');
-   c.globalAlpha=alpha;c.fillStyle=g;c.beginPath();c.moveTo(0,-width);c.quadraticCurveTo(length*.16,-.45,length,0);c.quadraticCurveTo(length*.16,.45,0,width);c.fill();
-   c.globalAlpha=1;
- };
- for(let i=0;i<4;i++){
-   const len=[110,52,28,15][level]*(i%2?.76:1);
-   rays(len,a?1.6:.92,[1,.91,.7,.45][level]);
-   rays(len*.55,a?4.3:1.8,.21);
-   if(level<2){c.rotate(PI/4);rays(len*.46,.85,.44);c.rotate(-PI/4)}
-   c.rotate(PI/2);
- }
- const g=c.createRadialGradient(0,0,0,0,0,rad);
- g.addColorStop(0,'#ffffff');g.addColorStop(.52,'#fff');g.addColorStop(.86,col);g.addColorStop(1,col+'00');
- c.fillStyle=g;c.beginPath();c.arc(0,0,rad,0,TAU);c.fill();
- sprites.set(key,im);return im;
-}
-function project(x,y) {
- return portrait?[-y,x]:[x,y]
-}
-function resize(){
- W=innerWidth;H=innerHeight;dpr=min(2,devicePixelRatio||1);
- for(const c of [canvas,field]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
- ctx.setTransform(dpr,0,0,dpr,0,0);
- portrait=W/H<.93;
- fit=portrait?min((W-61)/636,(H-179)/1204):min((W-150)/1180,(H-(H<550?109:161))/631);
- fit=max(.22,fit);
- if(!move){panX=0;panY=0}
- for(const s of stars){
-   [s.wx,s.wy]=project(s.x,s.y);
-   s.font=[21,15.5,13.5,12.5][s.level]*clamp(fit**.51,.81,1.15);
-   s.el.style.setProperty('--font',s.font.toFixed(1)+'px');
- }
- for(const s of stars){s.tw=s.label.offsetWidth;s.th=s.label.offsetHeight}
- makeField();projectAll();if(pinned)placeCard(node(pinned));paint()
-}
-const overlaps=(a,b,g=0)=>a[0]<b[2]+g&&a[2]+g>b[0]&&a[1]<b[3]+g&&a[3]+g>b[1];
-function placeLabels(){
- const placed=[],bounds=[];
- for(const s of stars){
-   const r=radius(s)+4;
-   bounds.push([s.X-r,s.Y-r,s.X+r,s.Y+r])
- }
- for(const s of ordered) {
-   const {X:x,Y:y,tw:w,th:h}=s;
-   if(x< -w||x>W+w||y< -h-30||y>H+h+30){s.el.style.visibility='hidden';continue}
-   s.el.style.visibility='';
-   const r=radius(s)+[13,9,8,7][s.level];
-   const candidates=[[-w/2,r],[-w/2,-h-r],[r+2,-h/2],[-w-r-2,-h/2],[r*.82,r*.7],[-w-r*.82,r*.7],[r*.82,-h-r*.7],[-w-r*.82,-h-r*.7]];
-   for(const d of [6,14,23])for(const sign of [-1,1]){
-     candidates.push([-w/2+sign*w*.26,r+d],[-w/2+sign*w*.26,-h-r-d])
-   }
-   let best=1e9,chosen;
-   for(let i=0;i<candidates.length;i++){
-     const [u,v]=candidates[i],b=[x+u,y+v,x+u+w,y+v+h];
-     let score=i*.42;
-     if(b[0]<4||b[2]>W-4||b[1]<3||b[3]>H-3)score+=75;
-     for(const other of bounds)if(overlaps(b,other,1))score+=30;
-     for(const other of placed)if(overlaps(b,other,3))score+=90;
-     if(score<best){best=score;chosen=b}
-     if(best===0)break
-   }
-   const visible=best<75||s.id===focusId||s.level===0;
-   s.label.style.visibility=visible?'':'hidden';
-   if(visible)placed.push(chosen);
-   s.label.style.transform='translate('+(Math.round(chosen[0])-Math.round(x))+'px,'+(Math.round(chosen[1])-Math.round(y))+'px)';
- }
-}
-const ordered=stars.slice().sort((a,b)=>a.level-b.level);
-function radius(s){return [13,6.8,4.8,3.25][s.level]*scaleStar}
-let scaleStar=1;
-function projectAll(){
- const mapScale=fit*zoom;
- centerX=W*.5+panX;centerY=H*.5+panY;
- scaleStar=clamp(fit**.47,.72,1.25)*zoom**.33;
- for(const s of stars){
-   s.X=centerX+s.wx*mapScale;s.Y=centerY+s.wy*mapScale;
-   s.el.style.transform='translate3d('+Math.round(s.X)+'px,'+Math.round(s.Y)+'px,0)';
- }
- placeLabels();
- for(const e of edges){
-   const dx=e.b.X-e.a.X,dy=e.b.Y-e.a.Y;
-   e.cx=(e.a.X+e.b.X)*.5-dy*e.bend;e.cy=(e.a.Y+e.b.Y)*.5+dx*e.bend;
-   e.len=hypot(dx,dy);
-   const p=e.path=new Path2D();
-   p.moveTo(e.a.X,e.a.Y);p.quadraticCurveTo(e.cx,e.cy,e.b.X,e.b.Y)
- }
- backdrop();
-}
-function backdrop(){
- const k=fit*zoom/quality;
- sky.style.transform='translate3d('+(centerX+parX)+'px,'+(centerY+parY)+'px,0) rotate('+(portrait?90:0)+'deg) scale('+k+') translate(-50%,-50%)';
-}
-function track(e,t){
- const q=1-t;
- return [q*q*e.a.X+2*t*q*e.cx+t*t*e.b.X,q*q*e.a.Y+2*t*q*e.cy+t*t*e.b.Y]
-}
-function drawEdge(e){
- const {a,b,dim,shine,type,path}=e;
- const paired=type===2,weak=type===1;
- const col=(a.id===1?b:a).color;
- ctx.strokeStyle=col;
- if(paired||shine>.05){
-   ctx.globalAlpha=dim*(.04+.06*shine);
-   ctx.lineWidth=10*scaleStar;ctx.stroke(path);
-   ctx.globalAlpha=dim*(.08+.08*shine);ctx.lineWidth=4*scaleStar;ctx.stroke(path);
- }
- ctx.lineWidth=(paired?.88:.93)+.48*shine;
- ctx.globalAlpha=dim*((weak?.30:paired?.68:.51)+.28*shine);
- if(type)ctx.setLineDash(paired?[1.8,3.6]:[3,5]);
- ctx.stroke(path);
- if(type)ctx.setLineDash([]);
- const t=e.phase,opacity=dim*(weak?.34:.7)*clamp(min(t,1-t)*8);
- if(opacity<.04)return;
- const [x,y]=track(e,t),[u,v]=track(e,max(0,t-(11+12*shine)/max(20,e.len)));
- const g=ctx.createLinearGradient(u,v,x,y);g.addColorStop(0,col+'00');g.addColorStop(1,col);
- ctx.globalAlpha=opacity;ctx.strokeStyle=g;ctx.lineWidth=1+shine*.58;
- ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(x,y);ctx.stroke();
- ctx.globalAlpha=opacity*.95;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,1+shine*.65,0,TAU);ctx.fill();
-}
-function accretion(s){
- ctx.save();ctx.translate(s.X,s.Y);ctx.rotate(-.32+(portrait?PI/2:0));
- ctx.scale(scaleStar,scaleStar*.33);
- for(let j=0;j<4;j++){
-   const a=clock*.062+j*2.25,rad=46+7*j;
-   ctx.strokeStyle=j%2?'#91eaff':'#ffffff';
-   for(let i=0;i<20;i++){
-     ctx.globalAlpha=s.dim*(i/20)**2*.72;
-     ctx.beginPath();ctx.arc(0,0,rad,a+i*.148,a+(i+1)*.148+.002);ctx.lineWidth=2.1-j*.27;ctx.stroke();
-   }
- }
- ctx.restore()
-}
-function paint(){
- ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';
- ctx.fillStyle='#d7eeff';
- const k=fit*zoom;
- for(const p of sparks){
-   const x=centerX+(portrait?-p.y:p.x)*k+parX*1.3,y=centerY+(portrait?p.x:p.y)*k+parY*1.3;
-   ctx.globalAlpha=(.41+.4*sin(clock*p.v+p.phase))*(focusId?.4:1);ctx.fillRect(x,y,1.24,1.24)
- }
- for(const e of edges)drawEdge(e);
- for(const s of stars){
-   if(s.X< -150||s.X>W+150||s.Y< -150||s.Y>H+150)continue;
-   if(!s.level)accretion(s);
-   const active=focusId===s.id;
-   const pulse=(s.arm===4?.054:.018)*sin(clock*(s.arm===4?2.25:1.2)+s.id);
-   const side=230*scaleStar*(1+pulse)*(active?1.15:1);
-   ctx.globalAlpha=s.dim;
-   ctx.drawImage(sprite(s.color,s.level),s.X-side/2,s.Y-side/2,side,side);
-   if(active){
-    ctx.lineWidth=1.05;ctx.strokeStyle=s.color;ctx.globalAlpha=.94;
-    for(let j=0;j<4;j++){
-     const a=clock*.12+j*PI/2;
-     ctx.beginPath();ctx.arc(s.X,s.Y,radius(s)+10,a+.22,a+1.37);ctx.stroke()
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><title>仿真资产知识图谱 | Mitlsl</title><meta name="author" content="Mitlsl"><meta name="copyright" content="Mitlsl"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="从物体模型、室内场景到部件交互与碰撞几何，梳理具身智能仿真资产的研究脉络。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="仿真资产知识图谱">
+<meta property="og:url" content="https://mitlsl.github.io/knowledge/index.html">
+<meta property="og:site_name" content="Mitlsl">
+<meta property="og:description" content="从物体模型、室内场景到部件交互与碰撞几何，梳理具身智能仿真资产的研究脉络。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://mitlsl.github.io/wallpapers/lagoon.webp">
+<meta property="article:published_time" content="2026-12-17T13:54:25.955Z">
+<meta property="article:modified_time" content="2026-12-17T13:54:25.955Z">
+<meta property="article:author" content="Mitlsl">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://mitlsl.github.io/wallpapers/lagoon.webp"><link rel="shortcut icon" href="/img/favicon_1.ico"><link rel="canonical" href="https://mitlsl.github.io/knowledge/"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/css/all.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui/dist/fancybox.css" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"search.json","languages":{"hits_empty":"找不到您查询的内容：${query}"}},
+  translate: undefined,
+  noticeOutdate: undefined,
+  highlight: {"plugin":"highlighjs","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false},
+  copy: {
+    success: '复制成功',
+    error: '复制错误',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  date_suffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'fancybox',
+  Snackbar: undefined,
+  source: {
+    justifiedGallery: {
+      js: 'https://cdn.jsdelivr.net/npm/flickr-justified-gallery@2/dist/fjGallery.min.js',
+      css: 'https://cdn.jsdelivr.net/npm/flickr-justified-gallery@2/dist/fjGallery.min.css'
     }
-   }
- }
- ctx.globalAlpha=1
-}
+  },
+  isPhotoFigcaption: false,
+  islazyload: false,
+  isAnchor: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '仿真资产知识图谱',
+  isPost: false,
+  isHome: false,
+  isHighlightShrink: false,
+  isToc: false,
+  postUpdate: '2026-12-17 21:54:25'
+}</script><noscript><style type="text/css">
+  #nav {
+    opacity: 1
+  }
+  .justified-gallery img {
+    opacity: 1
+  }
 
+  #recent-posts time,
+  #post-meta time {
+    display: inline !important
+  }
+</style></noscript><script>(win=>{
+    win.saveToLocal = {
+      set: function setWithExpiry(key, value, ttl) {
+        if (ttl === 0) return
+        const now = new Date()
+        const expiryDay = ttl * 86400000
+        const item = {
+          value: value,
+          expiry: now.getTime() + expiryDay,
+        }
+        localStorage.setItem(key, JSON.stringify(item))
+      },
 
-function focus(id=0){
- focusId=id;
- const selected=node(id),direct=new Set(selected?[selected,...selected.links]:[]);
- for(const s of stars){
-   const bright=!selected||direct.has(s);
-   s.target=bright?1:.18;
-   s.el.classList.toggle('hot',id===s.id);
-   s.el.style.opacity=bright?1:.24;
-   s.el.setAttribute('aria-pressed',String(s.id===pinned));
- }
- for(const e of edges){
-   e.lit=e.a.id===id||e.b.id===id;
-   e.target=selected&&!e.lit?.085:1;
- }
- transition=1;
- sky.style.opacity=selected ? .64 : .98;
- if(reduce){updateDim(1);paint()}
-}
-function updateDim(rate){
- for(const s of stars)s.dim=mix(s.dim,s.target,rate);
- for(const e of edges){
-   e.dim=mix(e.dim,e.target,rate);
-   e.shine=mix(e.shine,e.lit?1:0,rate)
- }
-}
-function placeCard(s){
- const left=s.X>W*.53;
- card.style.left=left?'var(--pad)':'auto';card.style.right=left?'auto':'var(--pad)';
- card.style.top='var(--pad)';
-}
-function showCard(s,preview){
- const p=s.p;
- const related=s.links.map(o=>'<button type="button" data-go="'+o.id+'">'+$dot(o.color)+o.name+'</button>').join('');
- const title=s.name===p.name?s.name:(s.id===23?'Physical Scenes':p.name);
- const external=(url,text)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+text+icon('external')+'</a>';
- card.inert=preview;
- card.className='glass show'+(preview?' hover':'');
- card.style.setProperty('--color',s.color);
- card.innerHTML=(preview?'':'<button aria-label="关闭详情" class="cardClose icon-btn">'+icon('close')+'</button>')+
-  '<div class="cap">'+$dot(s.color)+(s.arm?groupTags[s.arm]+' · ':'')+groupNames[s.arm]+'</div>'+
-  '<h2>'+(preview?s.name:title)+'</h2>'+
-  '<div class="pub">'+p.year+' &nbsp;·&nbsp; '+p.venue+' &nbsp;·&nbsp; '+levelNames[s.level]+'</div>'+
-  (preview?'':'<p class="title" lang="en">'+p.title+'</p><div class="pub">'+p.authors[0]+(p.authors.length>1?' 等':'')+'</div>')+
-  '<div class="relTitle">关联论文 &nbsp; '+s.links.length+'</div><div class="related">'+related+'</div>'+
-  (preview?'':'<p>'+p.summary+'</p><details><summary>阅读重点</summary><p class="note">'+p.focus+'</p></details><p>'+
-  external(p.url,'论文原文')+(p.companion?external(p.companion,'配套论文'):'')+'</p>');
- card.hidden=false;card.scrollTop=0;placeCard(s);
-}
-function clearCard(){
- pinned=hovered=0;card.hidden=true;focus()
-}
-function hover(id){
- if(pinned||touchPts.size||hovered===id)return;
- hovered=id;
- if(id)showCard(node(id),true);else card.hidden=true;
- focus(id)
-}
-function openPaper(id,locate=false){
- const s=node(id);
- if(!s)return;
- move=null;
- pinned=id;hovered=0;showCard(s,false);focus(id);
- if(locate||small.matches||s.X<60||s.X>W-60||s.Y<65||s.Y>H-74){
-   const z=locate?max(zoom,1.29):zoom;
-   const x=small.matches?W*.5:W*(s.X>W*.53?.62:.38);
-   const y=H*(small.matches?.3:.48);
-   fly(z,x-W/2-s.wx*fit*z,y-H/2-s.wy*fit*z);
- }
-}
-card.onclick=e=>{
- const b=e.target.closest('button');if(!b)return;
- if(b.dataset.go)openPaper(+b.dataset.go,true);else{clearCard();if(small.matches)fly(1,0,0)}
-};
-for(const s of stars){
- s.el.onpointerenter=e=>{if(e.pointerType==='mouse'&&!small.matches&&!move)hover(s.id)};
- s.el.onpointerleave=()=>{if(hovered===s.id)hover(0)};
- s.el.onfocus=()=>{if(s.el.matches(':focus-visible')&&!small.matches)hover(s.id)};
- s.el.onblur=()=>{if(hovered===s.id)hover(0)};
- s.el.onclick=e=>{if(!e.detail)openPaper(s.id,true)};
-}
-function fly(z,x,y){
- move={from:[zoom,panX,panY],to:[z,x,y],start:performance.now()};
- if(reduce){zoom=z;panX=x;panY=y;move=null;projectAll();paint()}
-}
-function zoomAt(z,x=W/2,y=H/2,ease=false){
- move=null;
- const target=clamp(z,.64,3.5), ratio=target/zoom;
- const px=panX+(x-centerX)*(1-ratio),py=panY+(y-centerY)*(1-ratio);
- if(ease)fly(target,px,py);
- else{zoom=target;panX=px;panY=py;projectAll();paint()}
-}
-stage.addEventListener('wheel',e=>{
- e.preventDefault();
- if(!pinned)hover(0);
- zoomAt(zoom*exp(-clamp(e.deltaY*(e.deltaMode?16:1),-150,150)*.00165),e.clientX,e.clientY)
-},{passive:false});
-let startId=0,downX=0,downY=0;
-function gesture(){
- const [a,b]=touchPts.values();
- if(!b)return [...a,0];
- return [(a[0]+b[0])/2,(a[1]+b[1])/2,max(1,hypot(a[0]-b[0],a[1]-b[1]))]
-}
-stage.onpointerdown=e=>{
- if(e.button!==0)return;
- move=null;
- if(!touchPts.size){
-   startId=Number(e.target.closest('.star')?.dataset.id||0);downX=e.clientX;downY=e.clientY;moving=false
- }else moving=true;
- touchPts.set(e.pointerId,[e.clientX,e.clientY]);stage.setPointerCapture(e.pointerId)
-};
-stage.onpointermove=e=>{
- if(!touchPts.has(e.pointerId)){
-   if(!reduce&&e.pointerType==='mouse'){mx=(e.clientX/W-.5)*8;my=(e.clientY/H-.5)*7}
-   return
- }
- if(!moving&&hypot(e.clientX-downX,e.clientY-downY)<4)return;
- moving=true;stage.classList.add('drag');
- if(hovered&&!pinned){hovered=0;card.hidden=true;focus()}
- const [x,y,d]=gesture();touchPts.set(e.pointerId,[e.clientX,e.clientY]);
- const [u,v,l]=gesture(),z=d?clamp(zoom*l/d,.64,3.5):zoom;
- panX+=u-x+(x-centerX)*(1-z/zoom);panY+=v-y+(y-centerY)*(1-z/zoom);zoom=z;
- projectAll();if(reduce)paint()
-};
-function release(e){
- if(!touchPts.delete(e.pointerId)||touchPts.size)return;
- stage.classList.remove('drag');
- if(!moving&&e.type==='pointerup'){
-   if(startId)openPaper(startId);
-   else{const was=pinned;clearCard();if(was&&small.matches)fly(1,0,0)}
- }
- moving=false
-}
-stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=release;
-function reset(){clearCard();fly(1,0,0)}
-stage.addEventListener('dblclick',e=>{if(!e.target.closest('.star'))reset()});
-document.addEventListener('keydown',e=>{
- if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return;
- if(e.key==='Escape'){
-   if((pinned||hovered)&&!small.matches)clearCard();else reset()
- }
- if(e.key==='0')reset();
- if(e.key==='+'||e.key==='=')zoomAt(zoom*1.25,W/2,H/2,true);
- if(e.key==='-')zoomAt(zoom/1.25,W/2,H/2,true)
-});
-function tick(now){
- const dt=min(.06,(now-prev)/1000);prev=now;
- if(!reduce)clock+=dt;
- if(move){
-   const t=clamp((now-move.start)/410),ease=1-(1-t)**3;
-   [zoom,panX,panY]=move.from.map((v,i)=>mix(v,move.to[i],ease));
-   projectAll();if(t===1)move=null
- }else if(!reduce&&!moving&&(abs(mx-parX)>.08||abs(my-parY)>.08)){
-   parX=mix(parX,mx,.055);parY=mix(parY,my,.055);backdrop()
- }
- if(transition>.002){const rate=1-exp(-dt*11);transition*=1-rate;updateDim(rate)}
- if(!reduce)for(const e of edges)e.phase=(e.phase+dt*(.098+.22*e.shine)*clamp(165/e.len,.6,1.4))%1;
- if(!reduce||move)paint();
- frame=requestAnimationFrame(tick)
-}
-window.addEventListener('resize',resize);
-document.addEventListener('visibilitychange',()=>{
- cancelAnimationFrame(frame);if(!document.hidden)frame=requestAnimationFrame(tick)
-});
-resize();focus();makeDisk();frame=requestAnimationFrame(tick);
-function openHash(){
- const id=Number(location.hash.replace(/^#sa/,''));
- if(node(id))openPaper(id);
- else if(!location.hash && pinned)reset()
-}
-window.addEventListener('hashchange',openHash);
-openHash();
-</script>
-</body>
-</html>
+      get: function getWithExpiry(key) {
+        const itemStr = localStorage.getItem(key)
+
+        if (!itemStr) {
+          return undefined
+        }
+        const item = JSON.parse(itemStr)
+        const now = new Date()
+
+        if (now.getTime() > item.expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return item.value
+      }
+    }
+
+    win.getScript = url => new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = url
+      script.async = true
+      script.onerror = reject
+      script.onload = script.onreadystatechange = function() {
+        const loadState = this.readyState
+        if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+        script.onload = script.onreadystatechange = null
+        resolve()
+      }
+      document.head.appendChild(script)
+    })
+
+      win.activateDarkMode = function () {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      win.activateLightMode = function () {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+      const t = saveToLocal.get('theme')
+
+          if (t === 'dark') activateDarkMode()
+          else if (t === 'light') activateLightMode()
+
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        if (asideStatus === 'hide') {
+          document.documentElement.classList.add('hide-aside')
+        } else {
+          document.documentElement.classList.remove('hide-aside')
+        }
+      }
+
+    const detectApple = () => {
+      if(/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)){
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+    })(window)</script><link rel="preload" href="/fonts/dancing-script/dancing-script-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/css/wordmark.css"><link rel="stylesheet" href="/css/technical-article.css"><meta name="generator" content="Hexo 5.4.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img is-center"><img src="/img/deadpool.png" onerror="onerror=null;src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data is-center"><div class="data-item"><a href="/archives/"><div class="headline">文章</div><div class="length-num">8</div></a></div><div class="data-item"><a href="/tags/"><div class="headline">标签</div><div class="length-num">15</div></a></div><div class="data-item"><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div></div><hr/><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 时间轴</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/knowledge/"><i class="fa-fw fas fa-project-diagram"></i><span> 知识图谱</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友情链接</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-top-img" id="page-header"><nav id="nav"><span id="blog_name"><a id="site-name" href="/">Mitlsl</a></span><div id="menus"><div id="search-button"><a class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 时间轴</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/knowledge/"><i class="fa-fw fas fa-project-diagram"></i><span> 知识图谱</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友情链接</span></a></div></div><div id="toggle-menu"><a class="site-page"><i class="fas fa-bars fa-fw"></i></a></div></div></nav></header><main class="layout hide-aside" id="content-inner"><link rel="stylesheet" href="/knowledge/map.css?v=spiral1"><div id="atlas"><div class="k-head"><div><div class="k-crumb"><a href="/categories/具身智能/">具身智能</a><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg><a href="/categories/具身智能/仿真/">仿真</a></div><h1>仿真资产知识图谱</h1></div><div class="k-tools"><label class="k-search"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#search"></use></svg><input type="search" placeholder="搜索论文、作者或关键词" aria-label="搜索论文、作者或关键词"></label><div class="k-switch"><button data-view="graph" aria-pressed="true"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#network"></use></svg>图谱</button><button data-view="list" aria-pressed="false"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#list"></use></svg>列表</button></div></div></div><div class="k-shell"><section class="k-main" aria-label="文献浏览"><div class="k-filters"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="object" data-color="object" aria-pressed="false"><i></i>物体模型</button><button data-filter="scene" data-color="scene" aria-pressed="false"><i></i>室内场景</button><button data-filter="interaction" data-color="interaction" aria-pressed="false"><i></i>部件与交互</button><button data-filter="physics" data-color="physics" aria-pressed="false"><i></i>碰撞几何</button><button data-filter="survey" data-color="survey" aria-pressed="false"><i></i>综述</button><button data-filter="generation" data-color="generation" aria-pressed="false"><i></i>场景与数据生成</button></div><div class="k-stage" aria-label="论文星系" tabindex="0"><canvas class="k-field" aria-hidden="true"></canvas><canvas class="k-disk" aria-hidden="true"></canvas><div class="k-vignette"></div><canvas class="k-light" aria-hidden="true"></canvas><button class="k-node" data-id="sa001" data-color="object" aria-label="ShapeNet 2015"><span class="k-label">ShapeNet</span></button><button class="k-node" data-id="sa002" data-color="object" aria-label="YCB 2015"><span class="k-label">YCB</span></button><button class="k-node" data-id="sa003" data-color="interaction" aria-label="PartNet 2019"><span class="k-label">PartNet</span></button><button class="k-node" data-id="sa004" data-color="scene" aria-label="Replica 2019"><span class="k-label">Replica</span></button><button class="k-node" data-id="sa005" data-color="interaction" aria-label="SAPIEN 2020"><span class="k-label">SAPIEN</span></button><button class="k-node" data-id="sa006" data-color="scene" aria-label="3D-FRONT 2021"><span class="k-label">3D-FRONT</span></button><button class="k-node" data-id="sa007" data-color="scene" aria-label="HM3D 2021"><span class="k-label">HM3D</span></button><button class="k-node" data-id="sa008" data-color="object" aria-label="ABO 2022"><span class="k-label">ABO</span></button><button class="k-node" data-id="sa009" data-color="interaction" aria-label="AKB-48 2022"><span class="k-label">AKB-48</span></button><button class="k-node" data-id="sa010" data-color="physics" aria-label="CoACD 2022"><span class="k-label">CoACD</span></button><button class="k-node" data-id="sa011" data-color="object" aria-label="GSO 2022"><span class="k-label">GSO</span></button><button class="k-node" data-id="sa012" data-color="interaction" aria-label="BEHAVIOR-1K 2023"><span class="k-label">BEHAVIOR-1K</span></button><button class="k-node" data-id="sa013" data-color="object" aria-label="Objaverse-XL 2023"><span class="k-label">Objaverse-XL</span></button><button class="k-node" data-id="sa014" data-color="object" aria-label="Objaverse 2023"><span class="k-label">Objaverse</span></button><button class="k-node" data-id="sa015" data-color="object" aria-label="OmniObject3D 2023"><span class="k-label">OmniObject3D</span></button><button class="k-node" data-id="sa016" data-color="scene" aria-label="ScanNet++ 2023"><span class="k-label">ScanNet++</span></button><button class="k-node" data-id="sa017" data-color="object" aria-label="Digital Twin Catalog 2025"><span class="k-label">DTC</span></button><button class="k-node" data-id="sa018" data-color="interaction" aria-label="RoboVerse 2025"><span class="k-label">RoboVerse</span></button><button class="k-node" data-id="sa019" data-color="survey" aria-label="机器人三维场景表示综述 2025"><span class="k-label">三维表示综述</span></button><button class="k-node" data-id="sa020" data-color="survey" aria-label="具身智能与机器人仿真三维生成综述 2026"><span class="k-label">具身生成综述</span></button><button class="k-node" data-id="sa021" data-color="survey" aria-label="三维场景生成综述 2026"><span class="k-label">场景生成综述</span></button><button class="k-node" data-id="sa022" data-color="interaction" aria-label="ManiTwin 2026"><span class="k-label">ManiTwin</span></button><button class="k-node" data-id="sa023" data-color="scene" aria-label="Physicl Scenes 2026"><span class="k-label">Physicl Scenes</span></button><button class="k-node" data-id="sa024" data-color="interaction" aria-label="RealMobility-117K 2026"><span class="k-label">RealMobility</span></button><button class="k-node" data-id="sa025" data-color="generation" aria-label="Kubric 2022"><span class="k-label">Kubric</span></button><button class="k-node" data-id="sa026" data-color="generation" aria-label="ProcTHOR 2022"><span class="k-label">ProcTHOR</span></button><button class="k-node" data-id="sa027" data-color="generation" aria-label="BlenderProc2 2023"><span class="k-label">BlenderProc2</span></button><button class="k-node" data-id="sa028" data-color="generation" aria-label="Infinigen 2023"><span class="k-label">Infinigen</span></button><button class="k-node" data-id="sa029" data-color="generation" aria-label="LayoutGPT 2023"><span class="k-label">LayoutGPT</span></button><button class="k-node" data-id="sa030" data-color="generation" aria-label="ARCHITECT 2024"><span class="k-label">ARCHITECT</span></button></div><div class="k-list" hidden><button class="k-row" data-id="sa001" data-color="object"><i></i><span><b>ShapeNet</b><small>ShapeNet: An Information-Rich 3D Model Repository</small></span><span>2015</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa002" data-color="object"><i></i><span><b>YCB</b><small>The YCB object and Model set: Towards common benchmarks for manipulation research</small></span><span>2015</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa003" data-color="interaction"><i></i><span><b>PartNet</b><small>PartNet: A Large-Scale Benchmark for Fine-Grained and Hierarchical Part-Level 3D Object Understanding</small></span><span>2019</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa004" data-color="scene"><i></i><span><b>Replica</b><small>The Replica Dataset: A Digital Replica of Indoor Spaces</small></span><span>2019</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa005" data-color="interaction"><i></i><span><b>SAPIEN</b><small>SAPIEN: A SimulAted Part-Based Interactive ENvironment</small></span><span>2020</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa006" data-color="scene"><i></i><span><b>3D-FRONT</b><small>3D-FRONT: 3D Furnished Rooms with layOuts and semaNTics</small></span><span>2021</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa007" data-color="scene"><i></i><span><b>HM3D</b><small>Habitat-Matterport 3D Dataset (HM3D): 1000 Large-scale 3D Environments for Embodied AI</small></span><span>2021</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa008" data-color="object"><i></i><span><b>ABO</b><small>ABO: Dataset and Benchmarks for Real-World 3D Object Understanding</small></span><span>2022</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa009" data-color="interaction"><i></i><span><b>AKB-48</b><small>AKB-48: A Real-World Articulated Object Knowledge Base</small></span><span>2022</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa010" data-color="physics"><i></i><span><b>CoACD</b><small>Approximate convex decomposition for 3D meshes with collision-aware concavity and tree search</small></span><span>2022</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa011" data-color="object"><i></i><span><b>GSO</b><small>Google Scanned Objects: A High-Quality Dataset of 3D Scanned Household Items</small></span><span>2022</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa012" data-color="interaction"><i></i><span><b>BEHAVIOR-1K</b><small>BEHAVIOR-1K: A Human-Centered, Embodied AI Benchmark with 1,000 Everyday Activities and Realistic Simulation</small></span><span>2023</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa013" data-color="object"><i></i><span><b>Objaverse-XL</b><small>Objaverse-XL: A Universe of 10M+ 3D Objects</small></span><span>2023</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa014" data-color="object"><i></i><span><b>Objaverse</b><small>Objaverse: A Universe of Annotated 3D Objects</small></span><span>2023</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa015" data-color="object"><i></i><span><b>OmniObject3D</b><small>OmniObject3D: Large-Vocabulary 3D Object Dataset for Realistic Perception, Reconstruction and Generation</small></span><span>2023</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa016" data-color="scene"><i></i><span><b>ScanNet++</b><small>ScanNet++: A High-Fidelity Dataset of 3D Indoor Scenes</small></span><span>2023</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa017" data-color="object"><i></i><span><b>Digital Twin Catalog</b><small>Digital Twin Catalog: A Large-Scale Photorealistic 3D Object Digital Twin Dataset</small></span><span>2025</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa018" data-color="interaction"><i></i><span><b>RoboVerse</b><small>RoboVerse: Towards a Unified Platform, Dataset and Benchmark for Scalable and Generalizable Robot Learning</small></span><span>2025</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa019" data-color="survey"><i></i><span><b>机器人三维场景表示综述</b><small>What Is The Best 3D Scene Representation for Robotics? From Geometric to Foundation Models</small></span><span>2025</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa020" data-color="survey"><i></i><span><b>具身智能与机器人仿真三维生成综述</b><small>3D Generation for Embodied AI and Robotic Simulation: A Survey</small></span><span>2026</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa021" data-color="survey"><i></i><span><b>三维场景生成综述</b><small>3D Scene Generation: A Survey</small></span><span>2026</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa022" data-color="interaction"><i></i><span><b>ManiTwin</b><small>ManiTwin: Scaling Data-Generation-Ready Digital Object Dataset to 100K</small></span><span>2026</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa023" data-color="scene"><i></i><span><b>Physicl Scenes</b><small>Physicl Scenes: An Artist-created 3D Dataset for Learning Perception and Action</small></span><span>2026</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa024" data-color="interaction"><i></i><span><b>RealMobility-117K</b><small>RealMobility-117K: A Realistic Articulated Object Dataset via Aligning Video Motion with 3D Generation</small></span><span>2026</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa025" data-color="generation"><i></i><span><b>Kubric</b><small>Kubric: A scalable dataset generator</small></span><span>2022</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa026" data-color="generation"><i></i><span><b>ProcTHOR</b><small>ProcTHOR: Large-Scale Embodied AI Using Procedural Generation</small></span><span>2022</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa027" data-color="generation"><i></i><span><b>BlenderProc2</b><small>BlenderProc2: A Procedural Pipeline for Photorealistic Rendering</small></span><span>2023</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa028" data-color="generation"><i></i><span><b>Infinigen</b><small>Infinite Photorealistic Worlds Using Procedural Generation</small></span><span>2023</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa029" data-color="generation"><i></i><span><b>LayoutGPT</b><small>LayoutGPT: Compositional Visual Planning and Generation with Large Language Models</small></span><span>2023</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-row" data-id="sa030" data-color="generation"><i></i><span><b>ARCHITECT</b><small>Architect: Generating Vivid and Interactive 3D Scenes with Hierarchical 2D Inpainting</small></span><span>2024</span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></div><div class="k-empty" hidden><span>没有匹配的文献</span><button>清除筛选</button></div><div class="k-foot"><span role="status"></span><button class="k-key" type="button" aria-expanded="false" aria-controls="star-guide"><span class="k-sample" aria-hidden="true"></span>星图说明</button><span>2015 – 2026</span></div><div id="star-guide" hidden><b>星体与星路</b>星体大小表示论文在研究路线中的角色。星图默认展示主要星路，选中论文可查看相关文献。虚线也包括主题或方法对照。<b>浏览方式</b>拖拽平移，滚轮或双指缩放，双击空白处复位。点击星体查看论文详情。</div></section><aside class="k-panel" aria-label="文献详情" tabindex="-1"><article data-paper="sa001" data-color="object" data-authors="Angel X. Chang Thomas A. Funkhouser Leonidas J. Guibas Pat Hanrahan Qixing Huang Zimo Li Silvio Savarese Manolis Savva Shuran Song Hao Su Jianxiong Xiao Li Yi" data-subtopic="大规模 CAD 物体库"><div class="k-meta"><i></i>01 · 物体模型<span>2015 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#box"></use></svg><h2>ShapeNet</h2></div><div class="k-title" lang="en">ShapeNet: An Information-Rich 3D Model Repository</div><details><summary>Angel X. Chang 等</summary><div>Angel X. Chang, Thomas A. Funkhouser, Leonidas J. Guibas, Pat Hanrahan, Qixing Huang, Zimo Li, Silvio Savarese, Manolis Savva, Shuran Song, Hao Su, Jianxiong Xiao, Li Yi</div></details><p>ShapeNet 用 WordNet 组织不同类别的 CAD 模型，并记录朝向、尺寸和对称性等信息。搭建仿真物体库时，可以先按语义找模型，再检查尺度和姿态是否符合任务。</p><p class="k-focus">用 Binvox 估算体积时，容器的空腔和壁厚会影响质量估计。</p><a class="k-source" href="https://arxiv.org/abs/1512.03012" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 5</h3><button class="k-related" data-id="sa003" data-color="interaction"><i></i><span><b>PartNet</b><span class="k-origin">衍生工作</span><small>PartNet 为 ShapeNetCore 中的物体补充了分层部件标注。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa006" data-color="scene"><i></i><span><b>3D-FRONT</b><small>从独立的 CAD 物体到有布局和材质的完整房间。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa008" data-color="object"><i></i><span><b>ABO</b><small>比较按语义组织的 CAD 模型与带有商品照片和材质的模型。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa014" data-color="object"><i></i><span><b>Objaverse</b><small>从按语义整理的 CAD 模型到带标签和动画的开放资产，复用前都需要检查尺度与结构。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa011" data-color="object"><i></i><span><b>GSO</b><small>对比 CAD 建模与实物扫描两种物体资产来源。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa002" data-color="object" data-authors="Berk Çallı Arjun Singh Aaron Walsman Siddhartha S Srinivasa Pieter Abbeel Aaron M. Dollar" data-subtopic="经典扫描物体资产库" hidden><div class="k-meta"><i></i>02 · 物体模型<span>2015 · ICAR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#package"></use></svg><h2>YCB</h2></div><div class="k-system"><span>实物扫描 · 双星系统</span><button data-id="sa011" type="button">GSO</button></div><div class="k-title" lang="en">The YCB object and Model set: Towards common benchmarks for manipulation research</div><details><summary>Berk Çallı 等</summary><div>Berk Çallı, Arjun Singh, Aaron Walsman, Siddhartha S Srinivasa, Pieter Abbeel, Aaron M. Dollar</div></details><p>YCB 把日用品实物和对应的扫描模型、物理属性配成一套基准。同一件物体可以用于真机抓取和仿真实验，方便比较不同方法在相同条件下的表现。</p><p class="k-focus">对照两篇论文看转台采集和泊松重建。底面、反光区域可能缺少实测深度。</p><a class="k-source" href="https://doi.org/10.1109/icar.2015.7251504" target="_blank" rel="noopener noreferrer">YCB 物体与模型集<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><a class="k-source" href="https://arxiv.org/abs/1502.03143" target="_blank" rel="noopener noreferrer">YCB 基准与评测协议<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa011" data-color="object"><i></i><span><b>GSO</b><small>两者都扫描日用品，分别侧重标准化操作测试和物体多样性。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa004" data-color="scene"><i></i><span><b>Replica</b><small>从单件日用品到整个房间，比较两种尺度的真实扫描。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa008" data-color="object"><i></i><span><b>ABO</b><small>对照日用品的实物测量和商品的外观建模。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa003" data-color="interaction" data-authors="Kaichun Mo Shilin Zhu Angel X. Chang Li Yi Subarna Tripathi Leonidas J. Guibas Hao Su" data-subtopic="部件级语义资产库" hidden><div class="k-meta"><i></i>03 · 部件与交互<span>2019 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#blocks"></use></svg><h2>PartNet</h2></div><div class="k-system"><span>部件与关节 · 双星系统</span><button data-id="sa005" type="button">SAPIEN</button></div><div class="k-title" lang="en">PartNet: A Large-Scale Benchmark for Fine-Grained and Hierarchical Part-Level 3D Object Understanding</div><details><summary>Kaichun Mo 等</summary><div>Kaichun Mo, Shilin Zhu, Angel X. Chang, Li Yi, Subarna Tripathi, Leonidas J. Guibas, Hao Su</div></details><p>PartNet 把 24 类物体拆成层次化的部件。例如，一把椅子可以分出靠背、椅座和椅腿。部件边界为后续定义可操作区域和关节提供了起点。</p><p class="k-focus">先标出把手和抽屉，再判断哪些部件需要一起运动。</p><a class="k-source" href="https://doi.org/10.1109/cvpr.2019.00100" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa005" data-color="interaction"><i></i><span><b>SAPIEN</b><small>从识别物体的部件，到模拟部件之间的关节运动。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa001" data-color="object"><i></i><span><b>ShapeNet</b><span class="k-origin">基础工作</span><small>PartNet 为 ShapeNetCore 中的物体补充了分层部件标注。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa009" data-color="interaction"><i></i><span><b>AKB-48</b><small>从部件层次进一步描述关节约束与运动关系。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa004" data-color="scene" data-authors="Julian Straub Thomas J. Whelan Lingni Ma Yufan Chen Erik Wijmans Green, Simon Jakob Julian Engel Raul Mur-Artal Carl Yuheng Ren Shobhit Verma Anton Clarkson Mingfei Yan" data-subtopic="高保真室内扫描场景" hidden><div class="k-meta"><i></i>04 · 室内场景<span>2019 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#house"></use></svg><h2>Replica</h2></div><div class="k-system"><span>室内重建 · 多星系统</span><button data-id="sa007" type="button">HM3D</button><button data-id="sa016" type="button">ScanNet++</button></div><div class="k-title" lang="en">The Replica Dataset: A Digital Replica of Indoor Spaces</div><details><summary>Julian Straub 等</summary><div>Julian Straub, Thomas J. Whelan, Lingni Ma, Yufan Chen, Erik Wijmans, Green, Simon, Jakob Julian Engel, Raul Mur-Artal, Carl Yuheng Ren, Shobhit Verma, Anton Clarkson, Mingfei Yan</div></details><p>Replica 重建了 18 个室内场景，保留精细网格、HDR 纹理和实例标注。镜面与玻璃也有专门表示，适合研究机器人在室内移动时会看到什么。</p><p class="k-focus">沿着 SLAM、TSDF 融合和网格提取，追踪多帧深度如何变成房间表面。</p><a class="k-source" href="https://arxiv.org/abs/1906.05797" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa007" data-color="scene"><i></i><span><b>HM3D</b><small>比较精细室内重建与大规模跨建筑导航场景。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa016" data-color="scene"><i></i><span><b>ScanNet++</b><small>对照 Replica 的室内重建与 ScanNet++ 的多设备配准，检查遮挡处的表面是否完整。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa002" data-color="object"><i></i><span><b>YCB</b><small>从单件日用品到整个房间，比较两种尺度的真实扫描。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa006" data-color="scene"><i></i><span><b>3D-FRONT</b><small>对照实景重建和人工布置的合成室内环境。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa005" data-color="interaction" data-authors="Fanbo Xiang Yuzhe Qin Kaichun Mo Yikuan Xia Hao Zhu Fangchen Liu Minghua Liu Hanxiao Jiang Yifu Yuan He Wang Li Yi Angel X. Chang" data-subtopic="铰接交互资产底座" hidden><div class="k-meta"><i></i>05 · 部件与交互<span>2020 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#waypoints"></use></svg><h2>SAPIEN</h2></div><div class="k-system"><span>部件与关节 · 双星系统</span><button data-id="sa003" type="button">PartNet</button></div><div class="k-title" lang="en">SAPIEN: A SimulAted Part-Based Interactive ENvironment</div><details><summary>Fanbo Xiang 等</summary><div>Fanbo Xiang, Yuzhe Qin, Kaichun Mo, Yikuan Xia, Hao Zhu, Fangchen Liu, Minghua Liu, Hanxiao Jiang, Yifu Yuan, He Wang, Li Yi, Angel X. Chang</div></details><p>SAPIEN 把带关节的物体放进物理仿真环境。机器人可以推动抽屉、转动柜门，研究者也能在同一个场景里观察感知误差怎样影响操作。</p><p class="k-focus">用 URDF 核对移动关节的轴向与限位，再用抓取试验检查碰撞体。</p><a class="k-source" href="https://doi.org/10.1109/cvpr42600.2020.01111" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 6</h3><button class="k-related" data-id="sa003" data-color="interaction"><i></i><span><b>PartNet</b><small>从识别物体的部件，到模拟部件之间的关节运动。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa010" data-color="physics"><i></i><span><b>CoACD</b><small>CoACD 在 SAPIEN 中测试了 49 个抽屉，比较碰撞分解方法对抓握把手的影响。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa012" data-color="interaction"><i></i><span><b>BEHAVIOR-1K</b><small>SAPIEN 描述关节怎样运动，BEHAVIOR-1K 把关节是否关闭写进任务目标。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa024" data-color="interaction"><i></i><span><b>RealMobility-117K</b><small>RealMobility 用 SAPIEN 演示开柜门，可以沿关节轴检查门板与柜体之间的碰撞。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa009" data-color="interaction"><i></i><span><b>AKB-48</b><small>比较仿真中的铰接物体与真实物体的关节和物理属性。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa019" data-color="survey"><i></i><span><b>机器人三维场景表示综述</b><small>在 SAPIEN 中拉开抽屉，既要描述关节约束，也要把运动后的几何变化传给规划器。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa006" data-color="scene" data-authors="Huan Fu Bowen Cai Lin Gao Lingxiao Zhang Jiaming Wang Cao Li Qixun Zeng Chengyue Sun Rongfei Jia Binqiang Zhao Hao Zhang" data-subtopic="合成室内布局资产库" hidden><div class="k-meta"><i></i>06 · 室内场景<span>2021 · ICCV</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#armchair"></use></svg><h2>3D-FRONT</h2></div><div class="k-title" lang="en">3D-FRONT: 3D Furnished Rooms with layOuts and semaNTics</div><details><summary>Huan Fu 等</summary><div>Huan Fu, Bowen Cai, Lin Gao, Lingxiao Zhang, Jiaming Wang, Cao Li, Qixun Zeng, Chengyue Sun, Rongfei Jia, Binqiang Zhao, Hao Zhang</div></details><p>3D-FRONT 提供由设计师布置的合成室内场景，包含房间布局、家具模型和纹理。它适合研究物体之间的空间关系，以及家具摆放如何改变通行空间。</p><p class="k-focus">留意家具模型和布局如何组合，以及哪些物体仍可独立移动。</p><a class="k-source" href="https://doi.org/10.1109/iccv48922.2021.01075" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 6</h3><button class="k-related" data-id="sa001" data-color="object"><i></i><span><b>ShapeNet</b><small>从独立的 CAD 物体到有布局和材质的完整房间。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa026" data-color="generation"><i></i><span><b>ProcTHOR</b><small>对照设计师布置的房间与规则采样的住宅，比较家具间距和可通行区域。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa004" data-color="scene"><i></i><span><b>Replica</b><small>对照实景重建和人工布置的合成室内环境。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa007" data-color="scene"><i></i><span><b>HM3D</b><small>用合成布局和实景扫描对照室内环境的多样性。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa010" data-color="physics"><i></i><span><b>CoACD</b><small>将室内家具用于物理交互时，需要给渲染网格配上可用的碰撞形状。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa023" data-color="scene"><i></i><span><b>Physicl Scenes</b><small>比较 3D-FRONT 的家具布局与 Physicl Scenes 的部件标注，看看从室内布置到指定部位抓取还缺哪些信息。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa007" data-color="scene" data-authors="Santhosh Kumar Ramakrishnan Aaron Gokaslan Erik Wijmans Oleksandr Maksymets Alexander Clegg John Turner Eric Undersander Wojciech Galuba Andrew Westbury Angel X. Chang Manolis Savva Yili Zhao" data-subtopic="高保真室内扫描场景" hidden><div class="k-meta"><i></i>07 · 室内场景<span>2021 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#building-2"></use></svg><h2>HM3D</h2></div><div class="k-system"><span>室内重建 · 多星系统</span><button data-id="sa004" type="button">Replica</button><button data-id="sa016" type="button">ScanNet++</button></div><div class="k-title" lang="en">Habitat-Matterport 3D Dataset (HM3D): 1000 Large-scale 3D Environments for Embodied AI</div><details><summary>Santhosh Kumar Ramakrishnan 等</summary><div>Santhosh Kumar Ramakrishnan, Aaron Gokaslan, Erik Wijmans, Oleksandr Maksymets, Alexander Clegg, John Turner, Eric Undersander, Wojciech Galuba, Andrew Westbury, Angel X. Chang, Manolis Savva, Yili Zhao</div></details><p>HM3D 收录了 1,000 个真实建筑尺度的三维重建环境，涵盖住宅、商店等空间。用不同建筑划分训练集和测试集，可以考察导航策略到了陌生环境后是否仍然有效。</p><p class="k-focus">多站位扫描能保留室内布局，抽屉内部和导轨仍需单独采集。</p><a class="k-source" href="https://arxiv.org/abs/2109.08238" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa004" data-color="scene"><i></i><span><b>Replica</b><small>比较精细室内重建与大规模跨建筑导航场景。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa016" data-color="scene"><i></i><span><b>ScanNet++</b><small>HM3D 覆盖大量建筑，ScanNet++ 提供配准后的多源观测。可分别考察场景多样性与局部几何细节。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa006" data-color="scene"><i></i><span><b>3D-FRONT</b><small>用合成布局和实景扫描对照室内环境的多样性。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa026" data-color="generation"><i></i><span><b>ProcTHOR</b><small>ProcTHOR 表 3 在 HM3D 验证集上测试零样本目标导航，训练住宅增加时成功率出现波动。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa008" data-color="object" data-authors="Jasmine Collins Shubham Goel Kenan Deng Achleshwar Luthra Leon L. Xu Erhan Gündoğdu Xi Zhang Tomás F. Yago Vicente T.L. Dideriksen Himanshu Arora Matthieu Guillaumin Jitendra Malik" data-subtopic="真实材质 3D 物体库" hidden><div class="k-meta"><i></i>08 · 物体模型<span>2022 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#shopping-bag"></use></svg><h2>ABO</h2></div><div class="k-title" lang="en">ABO: Dataset and Benchmarks for Real-World 3D Object Understanding</div><details><summary>Jasmine Collins 等</summary><div>Jasmine Collins, Shubham Goel, Kenan Deng, Achleshwar Luthra, Leon L. Xu, Erhan Gündoğdu, Xi Zhang, Tomás F. Yago Vicente, T.L. Dideriksen, Himanshu Arora, Matthieu Guillaumin, Jitendra Malik</div></details><p>ABO 把商品照片、元数据与带物理材质的三维模型对应起来。给定同一件商品，可以对照实拍和渲染图，分析几何、材质与光照各自带来的差异。</p><p class="k-focus">第 3 节和表 4 介绍材质建模与估计。表面的渲染粗糙度和接触摩擦要分别标定。</p><a class="k-source" href="https://doi.org/10.1109/cvpr52688.2022.02045" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 5</h3><button class="k-related" data-id="sa001" data-color="object"><i></i><span><b>ShapeNet</b><small>比较按语义组织的 CAD 模型与带有商品照片和材质的模型。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa011" data-color="object"><i></i><span><b>GSO</b><small>对照同类商品的人工材质建模和实物扫描。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa017" data-color="object"><i></i><span><b>Digital Twin Catalog</b><small>ABO 的人工商品模型与 DTC 的扫描实物都能用于比较不同光照下的材质表现。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa002" data-color="object"><i></i><span><b>YCB</b><small>对照日用品的实物测量和商品的外观建模。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa015" data-color="object"><i></i><span><b>OmniObject3D</b><small>对照 ABO 的人工商品模型与 OmniObject3D 的实物扫描，比较材质和几何的获取方式。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa009" data-color="interaction" data-authors="Liu Liu Wenqiang Xu Haoyuan Fu Sucheng Qian Qiaojun Yu Han Yang Cewu Lu" data-subtopic="铰接交互资产底座" hidden><div class="k-meta"><i></i>09 · 部件与交互<span>2022 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#git-fork"></use></svg><h2>AKB-48</h2></div><div class="k-title" lang="en">AKB-48: A Real-World Articulated Object Knowledge Base</div><details><summary>Liu Liu 等</summary><div>Liu Liu, Wenqiang Xu, Haoyuan Fu, Sucheng Qian, Qiaojun Yu, Han Yang, Cewu Lu</div></details><p>AKB-48 收集了 48 类、2,037 个真实铰接物体模型。它用知识图谱组织部件结构、物理属性和语义，便于对照真实物体与合成模型的运动方式。</p><p class="k-focus">第 3 节区分部件称量、惯量近似和摩擦查表，留意这些参数各自的来源。</p><a class="k-source" href="https://doi.org/10.1109/cvpr52688.2022.01439" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa003" data-color="interaction"><i></i><span><b>PartNet</b><small>从部件层次进一步描述关节约束与运动关系。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa005" data-color="interaction"><i></i><span><b>SAPIEN</b><small>比较仿真中的铰接物体与真实物体的关节和物理属性。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa024" data-color="interaction"><i></i><span><b>RealMobility-117K</b><small>对照 AKB-48 的关节标注与 RealMobility 从视频拟合的关节轴，检查运动方向和行程。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa010" data-color="physics" data-authors="Xinyue Wei Minghua Liu Zhan Ling Hao Su" data-subtopic="物理碰撞网格分解" hidden><div class="k-meta"><i></i>10 · 碰撞几何<span>2022 · ACM TOG</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#component"></use></svg><h2>CoACD</h2></div><div class="k-title" lang="en">Approximate convex decomposition for 3D meshes with collision-aware concavity and tree search</div><details><summary>Xinyue Wei 等</summary><div>Xinyue Wei, Minghua Liu, Zhan Ling, Hao Su</div></details><p>CoACD 在凸分解时考虑碰撞误差，并用树搜索选择切分方案。以烤面包机为例，碰撞模型要留出插槽，才能让物体在仿真中真正插进去。</p><p class="k-focus">第 7.3 节按抽屉统计五次内至少打开一次的比例，比较不同分解方法能否保留把手孔。</p><a class="k-source" href="https://doi.org/10.1145/3528223.3530103" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa005" data-color="interaction"><i></i><span><b>SAPIEN</b><small>CoACD 在 SAPIEN 中测试了 49 个抽屉，比较碰撞分解方法对抓握把手的影响。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa006" data-color="scene"><i></i><span><b>3D-FRONT</b><small>将室内家具用于物理交互时，需要给渲染网格配上可用的碰撞形状。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa012" data-color="interaction"><i></i><span><b>BEHAVIOR-1K</b><small>把手孔的碰撞误差会影响抓取。对照辅助抓取和全物理抓取，能进一步定位失败环节。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa014" data-color="object"><i></i><span><b>Objaverse</b><small>Objaverse 在导航实验中用 V-HACD。CoACD 的抽屉实验展示了凸分解如何影响把手净空。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa011" data-color="object" data-authors="Laura Downs Anthony G. Francis Jr. Nate Koenig Brandon Kinman Ryan Hickman Krista Reymann Thomas Barlow McHugh Vincent Vanhoucke" data-subtopic="经典扫描物体资产库" hidden><div class="k-meta"><i></i>11 · 物体模型<span>2022 · ICRA</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#scan"></use></svg><h2>GSO</h2></div><div class="k-system"><span>实物扫描 · 双星系统</span><button data-id="sa002" type="button">YCB</button></div><div class="k-title" lang="en">Google Scanned Objects: A High-Quality Dataset of 3D Scanned Household Items</div><details><summary>Laura Downs 等</summary><div>Laura Downs, Anthony G. Francis Jr., Nate Koenig, Brandon Kinman, Ryan Hickman, Krista Reymann, Thomas Barlow McHugh, Vincent Vanhoucke</div></details><p>Google Scanned Objects 提供上千件家居用品的三维扫描模型，并为 Gazebo 和 Bullet 做了预处理。它能扩充操作场景中物体的形状与外观。</p><p class="k-focus">第 III 节介绍结构光与 ICP 配准。这里的 SDF 文件描述仿真模型，和重建中的有符号距离函数含义不同。</p><a class="k-source" href="https://doi.org/10.1109/icra46639.2022.9811809" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 6</h3><button class="k-related" data-id="sa002" data-color="object"><i></i><span><b>YCB</b><small>两者都扫描日用品，分别侧重标准化操作测试和物体多样性。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa008" data-color="object"><i></i><span><b>ABO</b><small>对照同类商品的人工材质建模和实物扫描。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa015" data-color="object"><i></i><span><b>OmniObject3D</b><small>GSO 关注扫描物体的仿真封装，OmniObject3D 还提供实拍视频与参考网格，便于评测重建。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa001" data-color="object"><i></i><span><b>ShapeNet</b><small>对比 CAD 建模与实物扫描两种物体资产来源。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa017" data-color="object"><i></i><span><b>Digital Twin Catalog</b><small>从 GSO 的扫描物体到 DTC 的多光源采集，比较几何和可重打光材质各需哪些测量。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa025" data-color="generation"><i></i><span><b>Kubric</b><small>把扫描物体放进 Kubric 模拟跌落，可以同步检查碰撞轨迹和渲染图像。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa012" data-color="interaction" data-authors="Chengshu Li Ruohan Zhang Josiah Wong Cem Gökmen Sanjana Srivastava Roberto Martín-Martín Chen Wang Gabrael Levine Wensi Ai Benjamin Martinez Hang Yin Michael Lingelbach Minjune Hwang Ayano Hiranaka Sujay Garlanka Arman Aydin Sharon Lee Jiankai Sun Mona Anvari Manasi Sharma Dhruva Bansal Samuel Hunter Kyu-Young Kim Alan Lou Caleb R Matthews Ivan Villa-Renteria Jerry Huayang Tang Claire Tang Fei Xia Yunzhu Li Silvio Savarese Hyowon Gweon C. Karen Liu Jiajun Wu Li Fei-Fei" data-subtopic="日常交互资产基准" hidden><div class="k-meta"><i></i>12 · 部件与交互<span>2023 · CoRL</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#workflow"></use></svg><h2>BEHAVIOR-1K</h2></div><div class="k-title" lang="en">BEHAVIOR-1K: A Human-Centered, Embodied AI Benchmark with 1,000 Everyday Activities and Realistic Simulation</div><details><summary>Chengshu Li 等</summary><div>Chengshu Li, Ruohan Zhang, Josiah Wong, Cem Gökmen, Sanjana Srivastava, Roberto Martín-Martín, Chen Wang, Gabrael Levine, Wensi Ai, Benjamin Martinez, Hang Yin, Michael Lingelbach, Minjune Hwang, Ayano Hiranaka, Sujay Garlanka, Arman Aydin, Sharon Lee, Jiankai Sun, Mona Anvari, Manasi Sharma, Dhruva Bansal, Samuel Hunter, Kyu-Young Kim, Alan Lou, Caleb R Matthews, Ivan Villa-Renteria, Jerry Huayang Tang, Claire Tang, Fei Xia, Yunzhu Li, Silvio Savarese, Hyowon Gweon, C. Karen Liu, Jiajun Wu, Li Fei-Fei</div></details><p>BEHAVIOR-1K 用 BDDL 描述 1,000 项日常活动，在 OmniGibson 里模拟物体和关节状态。把物品收进抽屉和收好后关上抽屉，成功条件相差一个关节状态。</p><p class="k-focus">对照表 4 的辅助抓取与全物理抓取，区分动作选择错误和夹爪实际执行失败。</p><a class="k-source" href="https://arxiv.org/abs/2403.09227" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa005" data-color="interaction"><i></i><span><b>SAPIEN</b><small>SAPIEN 描述关节怎样运动，BEHAVIOR-1K 把关节是否关闭写进任务目标。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa018" data-color="interaction"><i></i><span><b>RoboVerse</b><small>用 BEHAVIOR-1K 的日常任务理解任务条件，再看 MetaSim 如何配置机器人、传感器和物体。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa010" data-color="physics"><i></i><span><b>CoACD</b><small>把手孔的碰撞误差会影响抓取。对照辅助抓取和全物理抓取，能进一步定位失败环节。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa013" data-color="object" data-authors="Matt Deitke Ruoshi Liu Matthew Wallingford Huong Ngo Oscar Michel Aditya Kusupati Alan Fan Christian Laforte Vikram Voleti Samir Yitzhak Gadre Eli VanderBilt Aniruddha Kembhavi Carl Vondrick Georgia Gkioxari Kiana Ehsani Ludwig Schmidt Ali Farhadi" data-subtopic="千万级开放 3D 资产库" hidden><div class="k-meta"><i></i>13 · 物体模型<span>2023 · NeurIPS</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#boxes"></use></svg><h2>Objaverse-XL</h2></div><div class="k-system"><span>开放模型库 · 双星系统</span><button data-id="sa014" type="button">Objaverse</button></div><div class="k-title" lang="en">Objaverse-XL: A Universe of 10M+ 3D Objects</div><details><summary>Matt Deitke 等</summary><div>Matt Deitke, Ruoshi Liu, Matthew Wallingford, Huong Ngo, Oscar Michel, Aditya Kusupati, Alan Fan, Christian Laforte, Vikram Voleti, Samir Yitzhak Gadre, Eli VanderBilt, Aniruddha Kembhavi, Carl Vondrick, Georgia Gkioxari, Kiana Ehsani, Ludwig Schmidt, Ali Farhadi</div></details><p>Objaverse-XL 汇集超过一千万个三维资产，包括人工模型和摄影测量扫描件。研究者用多视角渲染图训练 Zero123-XL，给定一张照片和相机运动就能生成新视角。</p><p class="k-focus">第 3、4 节介绍数据质量与视角生成。生成的背面仍需核验几何和实际尺度。</p><a class="k-source" href="https://arxiv.org/abs/2307.05663" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 2</h3><button class="k-related" data-id="sa014" data-color="object"><i></i><span><b>Objaverse</b><span class="k-origin">基础工作</span><small>Objaverse-XL 扩大了 Objaverse 的收录范围，加入摄影测量等多种来源的模型。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa015" data-color="object"><i></i><span><b>OmniObject3D</b><small>两者都研究新视角生成。OmniObject3D 的专业扫描网格还可用来核对预测的几何。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa014" data-color="object" data-authors="Matt Deitke Dustin Schwenk Jordi Salvador Luca Weihs Oscar Michel Eli VanderBilt Ludwig Schmidt Kiana Ehsani Aniruddha Kembhavi Ali Farhadi" data-subtopic="百万级开放 3D 资产库" hidden><div class="k-meta"><i></i>14 · 物体模型<span>2023 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#layers"></use></svg><h2>Objaverse</h2></div><div class="k-system"><span>开放模型库 · 双星系统</span><button data-id="sa013" type="button">Objaverse-XL</button></div><div class="k-title" lang="en">Objaverse: A Universe of Annotated 3D Objects</div><details><summary>Matt Deitke 等</summary><div>Matt Deitke, Dustin Schwenk, Jordi Salvador, Luca Weihs, Oscar Michel, Eli VanderBilt, Ludwig Schmidt, Kiana Ehsani, Aniruddha Kembhavi, Ali Farhadi</div></details><p>Objaverse 汇集超过 80 万个带文字说明、标签或动画的三维模型。在室内导航实验中，作者对选中的资产合并网格、减面、烘焙纹理，再用 V-HACD 生成碰撞体。</p><p class="k-focus">室内导航可以合并部分网格。若要开抽屉，应在合并前保留可动部件。</p><a class="k-source" href="https://arxiv.org/abs/2212.08051" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa013" data-color="object"><i></i><span><b>Objaverse-XL</b><span class="k-origin">衍生工作</span><small>Objaverse-XL 扩大了 Objaverse 的收录范围，加入摄影测量等多种来源的模型。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa001" data-color="object"><i></i><span><b>ShapeNet</b><small>从按语义整理的 CAD 模型到带标签和动画的开放资产，复用前都需要检查尺度与结构。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa010" data-color="physics"><i></i><span><b>CoACD</b><small>Objaverse 在导航实验中用 V-HACD。CoACD 的抽屉实验展示了凸分解如何影响把手净空。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa030" data-color="generation"><i></i><span><b>ARCHITECT</b><small>ARCHITECT 用预测包围盒从 Objaverse 检索大件家具，放置后仍需核对真实占地轮廓。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa015" data-color="object" data-authors="Tong Wu Jiarui Zhang Xiao Fu Yuxin Wang Jiawei Ren Liang Pan Wayne Wu Lei Yang Jiaqi Wang Chen Qian Dahua Lin Ziwei Liu" data-subtopic="经典扫描物体资产库" hidden><div class="k-meta"><i></i>15 · 物体模型<span>2023 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#scan-search"></use></svg><h2>OmniObject3D</h2></div><div class="k-title" lang="en">OmniObject3D: Large-Vocabulary 3D Object Dataset for Realistic Perception, Reconstruction and Generation</div><details><summary>Tong Wu 等</summary><div>Tong Wu, Jiarui Zhang, Xiao Fu, Yuxin Wang, Jiawei Ren, Liang Pan, Wayne Wu, Lei Yang, Jiaqi Wang, Chen Qian, Dahua Lin, Ziwei Liu</div></details><p>OmniObject3D 收录 190 类、6,000 件真实物体。专业扫描提供参考几何，手机环拍视频记录实物外观，可以用来比较视角数量对表面重建精度的影响。</p><p class="k-focus">第 3 节用标定板恢复尺度。表 5、表 6 的 Chamfer 距离适合同一实验内比较，不能直接当毫米读。</p><a class="k-source" href="https://arxiv.org/abs/2301.07525" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa011" data-color="object"><i></i><span><b>GSO</b><small>GSO 关注扫描物体的仿真封装，OmniObject3D 还提供实拍视频与参考网格，便于评测重建。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa013" data-color="object"><i></i><span><b>Objaverse-XL</b><small>两者都研究新视角生成。OmniObject3D 的专业扫描网格还可用来核对预测的几何。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa008" data-color="object"><i></i><span><b>ABO</b><small>对照 ABO 的人工商品模型与 OmniObject3D 的实物扫描，比较材质和几何的获取方式。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa016" data-color="scene" data-authors="Chandan Yeshwanth Yueh-Cheng Liu Matthias Nießner Angela Dai" data-subtopic="高保真室内扫描场景" hidden><div class="k-meta"><i></i>16 · 室内场景<span>2023 · ICCV</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#scan-search"></use></svg><h2>ScanNet++</h2></div><div class="k-system"><span>室内重建 · 多星系统</span><button data-id="sa004" type="button">Replica</button><button data-id="sa007" type="button">HM3D</button></div><div class="k-title" lang="en">ScanNet++: A High-Fidelity Dataset of 3D Indoor Scenes</div><details><summary>Chandan Yeshwanth 等</summary><div>Chandan Yeshwanth, Yueh-Cheng Liu, Matthias Nießner, Angela Dai</div></details><p>ScanNet++ 记录了 460 个室内场景。研究团队把激光扫描点云、单反照片和 iPhone 采集的 RGB-D 数据配准到同一坐标系，再分块重建房间表面。</p><p class="k-focus">附录 A.1 中的 1 mm 用于点云合并和顶点拼接。判断夹爪能否穿过狭缝，还要考虑遮挡和配准误差。</p><a class="k-source" href="https://doi.org/10.1109/iccv51070.2023.00008" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 5</h3><button class="k-related" data-id="sa004" data-color="scene"><i></i><span><b>Replica</b><small>对照 Replica 的室内重建与 ScanNet++ 的多设备配准，检查遮挡处的表面是否完整。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa007" data-color="scene"><i></i><span><b>HM3D</b><small>HM3D 覆盖大量建筑，ScanNet++ 提供配准后的多源观测。可分别考察场景多样性与局部几何细节。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa023" data-color="scene"><i></i><span><b>Physicl Scenes</b><small>Physicl Scenes 表 7 在由 ScanNet++ 构建的仿真环境中测试迁移，结果适用于仿真场景之间的迁移。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa019" data-color="survey"><i></i><span><b>机器人三维场景表示综述</b><small>同一间房的点云可以重建可见表面，也可以转为占据栅格，供导航查询通道净宽。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa030" data-color="generation"><i></i><span><b>ARCHITECT</b><small>ScanNet++ 用实测点云恢复房间表面，ARCHITECT 用预测点云估计家具能占多大空间。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa017" data-color="object" data-authors="Zhao Dong Ka Chen Zhaoyang Lv Hong-Xing Yu Yunzhi Zhang Cheng Zhang Yufeng Zhu Stephen Tian Zhengqin Li Geordie Moffatt Sean Christofferson James Fort" data-subtopic="数字孪生资产目录" hidden><div class="k-meta"><i></i>17 · 物体模型<span>2025 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#scan"></use></svg><h2>Digital Twin Catalog</h2></div><div class="k-title" lang="en">Digital Twin Catalog: A Large-Scale Photorealistic 3D Object Digital Twin Dataset</div><details><summary>Zhao Dong 等</summary><div>Zhao Dong, Ka Chen, Zhaoyang Lv, Hong-Xing Yu, Yunzhi Zhang, Cheng Zhang, Yufeng Zhu, Stephen Tian, Zhengqin Li, Geordie Moffatt, Sean Christofferson, James Fort</div></details><p>Digital Twin Catalog（DTC）收录 40 类、2,000 件实物。结构光扫描记录形状，多光源和多视角拍摄记录表面反射，让同一物体能在不同光照下重新渲染。</p><p class="k-focus">第 3 节将单件约 20 分钟的扫描与约 4 小时的 4K 材质后处理分开计时。高光表面还可能需要人工修整。</p><a class="k-source" href="https://doi.org/10.1109/cvpr52734.2025.00079" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa008" data-color="object"><i></i><span><b>ABO</b><small>ABO 的人工商品模型与 DTC 的扫描实物都能用于比较不同光照下的材质表现。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa011" data-color="object"><i></i><span><b>GSO</b><small>从 GSO 的扫描物体到 DTC 的多光源采集，比较几何和可重打光材质各需哪些测量。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa022" data-color="interaction"><i></i><span><b>ManiTwin</b><small>DTC 扫描实物的形状与材质，ManiTwin 从图像估计物理属性。验证抓取摩擦仍需实测。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa027" data-color="generation"><i></i><span><b>BlenderProc2</b><small>用采集到的材质重新打光，再改变相机和照明，观察物体的外观变化。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa018" data-color="interaction" data-authors="Haoran Geng Feishi Wang Songlin Wei Yuyang Li Bangjun Wang Boshi An Charlie Tianyue Cheng Haozhe Lou Peihao Li Yen-Jen Wang Yutong Liang Dylan Goetting" data-subtopic="统一仿真资产平台" hidden><div class="k-meta"><i></i>18 · 部件与交互<span>2025 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#workflow"></use></svg><h2>RoboVerse</h2></div><div class="k-title" lang="en">RoboVerse: Towards a Unified Platform, Dataset and Benchmark for Scalable and Generalizable Robot Learning</div><details><summary>Haoran Geng 等</summary><div>Haoran Geng, Feishi Wang, Songlin Wei, Yuyang Li, Bangjun Wang, Boshi An, Charlie Tianyue Cheng, Haozhe Lou, Peihao Li, Yen-Jen Wang, Yutong Liang, Dylan Goetting</div></details><p>RoboVerse 用 MetaSim 统一配置机器人、物体、传感器、任务和物理参数。已有示范、策略执行和运动规划都能提供轨迹，便于在不同仿真器中回放同一动作。</p><p class="k-focus">表 V 中，真机抓取成功得 1 分，接触目标可得 0.5 分。仅凭 7/10 的得分，无法推算出完整抓取的成功率。</p><a class="k-source" href="https://arxiv.org/abs/2504.18904v1" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa012" data-color="interaction"><i></i><span><b>BEHAVIOR-1K</b><small>用 BEHAVIOR-1K 的日常任务理解任务条件，再看 MetaSim 如何配置机器人、传感器和物体。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa020" data-color="survey"><i></i><span><b>具身智能与机器人仿真三维生成综述</b><small>生成资产用于策略训练后，可在统一配置下回放示范，检查更换仿真器对动作的影响。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa023" data-color="scene"><i></i><span><b>Physicl Scenes</b><small>RoboVerse 表 V 给接触目标部分分数，Physicl Scenes 表 8 要求抬高并保持。比较结果前先对齐成功条件。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa024" data-color="interaction"><i></i><span><b>RealMobility-117K</b><small>将同一件关节资产放进不同引擎，回放同一条轨迹，对比接触时刻、最大行程和最终位置。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa019" data-color="survey" data-authors="Tianchen Deng Yue Pan Shenghai Yuan Li Dong Chen Wang Mingrui Li Long Chen Lihua Xie Danwei Wang Jingchuan Wang Javier Civera Hesheng Wang" data-subtopic="机器人 3D 表征综述" hidden><div class="k-meta"><i></i>19 · 综述<span>2025 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#book-open"></use></svg><h2>机器人三维场景表示综述</h2></div><div class="k-title" lang="en">What Is The Best 3D Scene Representation for Robotics? From Geometric to Foundation Models</div><details><summary>Tianchen Deng 等</summary><div>Tianchen Deng, Yue Pan, Shenghai Yuan, Li Dong, Chen Wang, Mingrui Li, Long Chen, Lihua Xie, Danwei Wang, Jingchuan Wang, Javier Civera, Hesheng Wang</div></details><p>机器人在感知、建图、定位、导航和操作时，需要查询不同信息。网格、NeRF 和 3DGS 描述外观与形状，占据栅格和距离场帮助规划避障，场景图和运动学树记录部件关系。</p><p class="k-focus">以打开抽屉为例，关节树能给出滑动方向。抽屉伸出后，规划器还需要更新障碍物的位置。</p><a class="k-source" href="https://arxiv.org/abs/2512.03422" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa020" data-color="survey"><i></i><span><b>具身智能与机器人仿真三维生成综述</b><small>从机器人要查询的状态出发，反推生成资产需要提供哪些几何、语义和运动信息。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa016" data-color="scene"><i></i><span><b>ScanNet++</b><small>同一间房的点云可以重建可见表面，也可以转为占据栅格，供导航查询通道净宽。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa005" data-color="interaction"><i></i><span><b>SAPIEN</b><small>在 SAPIEN 中拉开抽屉，既要描述关节约束，也要把运动后的几何变化传给规划器。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa020" data-color="survey" data-authors="Tianwei Ye Yifan Mao Minwen Liao Jian Liu Chunchao Guo Dazhao Du Quanxin Shou Fangqi Zhu Song Guo" data-subtopic="具身 3D 资产生成综述" hidden><div class="k-meta"><i></i>20 · 综述<span>2026 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#book-open"></use></svg><h2>具身智能与机器人仿真三维生成综述</h2></div><div class="k-title" lang="en">3D Generation for Embodied AI and Robotic Simulation: A Survey</div><details><summary>Tianwei Ye 等</summary><div>Tianwei Ye, Yifan Mao, Minwen Liao, Jian Liu, Chunchao Guo, Dazhao Du, Quanxin Shou, Fangqi Zhu, Song Guo</div></details><p>这篇综述沿着生成单件资产、组装交互环境、迁移到真机的顺序梳理三维生成方法。每一步都可以追问，生成的数据怎样影响机器人完成任务的能力？</p><p class="k-focus">比较训练数据时，记录替换了哪些资产、哪些条件保持不变，以及最终在仿真还是真机上测试。</p><a class="k-source" href="https://arxiv.org/abs/2604.26509" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa019" data-color="survey"><i></i><span><b>机器人三维场景表示综述</b><small>从机器人要查询的状态出发，反推生成资产需要提供哪些几何、语义和运动信息。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa022" data-color="interaction"><i></i><span><b>ManiTwin</b><small>ManiTwin 把单图生成推进到抓取验证，展示生成模型如何为操作训练提供候选姿态。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa018" data-color="interaction"><i></i><span><b>RoboVerse</b><small>生成资产用于策略训练后，可在统一配置下回放示范，检查更换仿真器对动作的影响。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa021" data-color="survey"><i></i><span><b>三维场景生成综述</b><small>场景生成综述梳理布局与几何的来源，具身生成综述进一步追问生成结果能否支持机器人训练。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa021" data-color="survey" data-authors="Haozhe Xie Beichen Wen Zhaoxi Chen Fangzhou Hong Ziwei Liu" data-subtopic="3D 场景生成综述" hidden><div class="k-meta"><i></i>21 · 综述<span>2026 · IJCV</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#book-open"></use></svg><h2>三维场景生成综述</h2></div><div class="k-title" lang="en">3D Scene Generation: A Survey</div><details><summary>Haozhe Xie 等</summary><div>Haozhe Xie, Beichen Wen, Zhaoxi Chen, Fangzhou Hong, Ziwei Liu</div></details><p>综述整理了程序化生成、神经三维生成、图像驱动和视频驱动等路线。比较这些方法时，可以追踪房间边界、物体尺寸和相对位置分别由哪一步决定。</p><p class="k-focus">试着从一张生成图追溯到三维布局，看看哪些尺寸有实测依据，哪些来自深度估计，哪些还需要碰撞检查。</p><a class="k-source" href="https://doi.org/10.1007/s11263-026-02999-6" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa029" data-color="generation"><i></i><span><b>LayoutGPT</b><small>从场景生成的控制方式看，LayoutGPT 把自然语言转成带尺寸和位置的物体布局。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa020" data-color="survey"><i></i><span><b>具身智能与机器人仿真三维生成综述</b><small>场景生成综述梳理布局与几何的来源，具身生成综述进一步追问生成结果能否支持机器人训练。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa026" data-color="generation"><i></i><span><b>ProcTHOR</b><small>ProcTHOR 给出了程序化路线的具体例子，用网格搜索剔除房间不可达的住宅。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa030" data-color="generation"><i></i><span><b>ARCHITECT</b><small>ARCHITECT 展示图像驱动路线中，如何把补绘结果转为带有尺度和位置的三维资产。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa022" data-color="interaction" data-authors="Kaixuan Wang Tianxing Chen Jiawei Liu Honghao Su Shaolong Zhu Minxuan Wang Zixuan Li Yue Chen Huan-ang Gao Yusen Qin Jiawei Wang Qixuan Zhang" data-subtopic="Sim-Ready 大规模资产库" hidden><div class="k-meta"><i></i>22 · 部件与交互<span>2026 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#waypoints"></use></svg><h2>ManiTwin</h2></div><div class="k-title" lang="en">ManiTwin: Scaling Data-Generation-Ready Digital Object Dataset to 100K</div><details><summary>Kaixuan Wang 等</summary><div>Kaixuan Wang, Tianxing Chen, Jiawei Liu, Honghao Su, Shaolong Zhu, Minxuan Wang, Zixuan Li, Yue Chen, Huan-ang Gao, Yusen Qin, Jiawei Wang, Qixuan Zhang</div></details><p>ManiTwin 从单张图像生成物体资产，估计尺度、质量和摩擦，标出功能点。GraspGen 给出六自由度抓取姿态，再通过闭合接触和运动稳定性测试筛选候选。</p><p class="k-focus">表 4 中，每件物体平均有 81.63 个候选，保留 62.14 个。76.13% 是候选通过率。把勺子放进抽屉后，还要检查柜沿会不会挡住夹爪。</p><a class="k-source" href="https://arxiv.org/abs/2603.16866" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa020" data-color="survey"><i></i><span><b>具身智能与机器人仿真三维生成综述</b><small>ManiTwin 把单图生成推进到抓取验证，展示生成模型如何为操作训练提供候选姿态。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa017" data-color="object"><i></i><span><b>Digital Twin Catalog</b><small>DTC 扫描实物的形状与材质，ManiTwin 从图像估计物理属性。验证抓取摩擦仍需实测。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa023" data-color="scene"><i></i><span><b>Physicl Scenes</b><small>ManiTwin 在单件物体上筛选抓取姿态，Physicl Scenes 在场景里分别统计抓取成功和抓对部位。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa024" data-color="interaction"><i></i><span><b>RealMobility-117K</b><small>抓到把手后往哪里拉？ManiTwin 提供抓取姿态，RealMobility 提供可动部件与关节约束。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa023" data-color="scene" data-authors="Yueh-Cheng Liu Snehal Jauhri Matthias Nießner Angela Dai" data-subtopic="艺术家级物理场景库" hidden><div class="k-meta"><i></i>23 · 室内场景<span>2026 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#armchair"></use></svg><h2>Physicl Scenes</h2></div><div class="k-title" lang="en">Physicl Scenes: An Artist-created 3D Dataset for Learning Perception and Action</div><details><summary>Yueh-Cheng Liu 等</summary><div>Yueh-Cheng Liu, Snehal Jauhri, Matthias Nießner, Angela Dai</div></details><p>Physicl Scenes 收录美术师制作和筛选的 6,499 个场景。物体与部件标注让移动抓取实验能分别回答两个问题，机器人拿起了物体吗？夹爪抓对了部位吗？</p><p class="k-focus">表 8 要求抬高 5 cm 并保持 2 秒才算抓取成功。对有部位标注的物体，正确部位接触率只在成功抓取中统计。</p><a class="k-source" href="https://arxiv.org/abs/2611.33137" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa016" data-color="scene"><i></i><span><b>ScanNet++</b><small>Physicl Scenes 表 7 在由 ScanNet++ 构建的仿真环境中测试迁移，结果适用于仿真场景之间的迁移。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa006" data-color="scene"><i></i><span><b>3D-FRONT</b><small>比较 3D-FRONT 的家具布局与 Physicl Scenes 的部件标注，看看从室内布置到指定部位抓取还缺哪些信息。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa018" data-color="interaction"><i></i><span><b>RoboVerse</b><small>RoboVerse 表 V 给接触目标部分分数，Physicl Scenes 表 8 要求抬高并保持。比较结果前先对齐成功条件。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa022" data-color="interaction"><i></i><span><b>ManiTwin</b><small>ManiTwin 在单件物体上筛选抓取姿态，Physicl Scenes 在场景里分别统计抓取成功和抓对部位。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa024" data-color="interaction" data-authors="Puxin Yan Hui-Ze Tan Yuanzheng Zhao Liu Liu Hongyi Chen Badi Li Ruicheng Zhang Sicheng Yu Zhizhong Su Wei Sui Yi Ma Yuan Liu" data-subtopic="铰接交互资产底座" hidden><div class="k-meta"><i></i>24 · 部件与交互<span>2026 · arXiv</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#git-fork"></use></svg><h2>RealMobility-117K</h2></div><div class="k-title" lang="en">RealMobility-117K: A Realistic Articulated Object Dataset via Aligning Video Motion with 3D Generation</div><details><summary>Puxin Yan 等</summary><div>Puxin Yan, Hui-Ze Tan, Yuanzheng Zhao, Liu Liu, Hongyi Chen, Badi Li, Ruicheng Zhang, Sicheng Yu, Zhizhong Su, Wei Sui, Yi Ma, Yuan Liu</div></details><p>RealMobility 从生成视频中推断物体怎样运动。CUPID 借助 UV 对应关系对齐固定部分，分离可动部件，再用视频轨迹拟合关节轴。数据集含 89 类、117,130 件经人工检查的关节资产。</p><p class="k-focus">图 6 在不同引擎中分别演示拉抽屉、开柜门和掀盖。复现某件实物时，还要实测它的关节方向和行程。</p><a class="k-source" href="https://arxiv.org/abs/2611.41540" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa005" data-color="interaction"><i></i><span><b>SAPIEN</b><small>RealMobility 用 SAPIEN 演示开柜门，可以沿关节轴检查门板与柜体之间的碰撞。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa009" data-color="interaction"><i></i><span><b>AKB-48</b><small>对照 AKB-48 的关节标注与 RealMobility 从视频拟合的关节轴，检查运动方向和行程。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa018" data-color="interaction"><i></i><span><b>RoboVerse</b><small>将同一件关节资产放进不同引擎，回放同一条轨迹，对比接触时刻、最大行程和最终位置。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa022" data-color="interaction"><i></i><span><b>ManiTwin</b><small>抓到把手后往哪里拉？ManiTwin 提供抓取姿态，RealMobility 提供可动部件与关节约束。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa025" data-color="generation" data-authors="Klaus Greff Francois Belletti Lucas Beyer Carl Doersch Yilun Du Daniel Duckworth David J. Fleet Dan Gnanapragasam Florian Golemo Charles Herrmann Thomas Kipf Abhijit Kundu" data-subtopic="经典程序化数据管线" hidden><div class="k-meta"><i></i>25 · 场景与数据生成<span>2022 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#workflow"></use></svg><h2>Kubric</h2></div><div class="k-title" lang="en">Kubric: A scalable dataset generator</div><details><summary>Klaus Greff 等</summary><div>Klaus Greff, Francois Belletti, Lucas Beyer, Carl Doersch, Yilun Du, Daniel Duckworth, David J. Fleet, Dan Gnanapragasam, Florian Golemo, Charles Herrmann, Thomas Kipf, Abhijit Kundu</div></details><p>Kubric 先用 PyBullet 模拟刚体运动，把轨迹转为关键帧，再交给 Blender 渲染。相机参数、物体轨迹和碰撞事件可以与深度、分割、光流逐帧对照。</p><p class="k-focus">读第 3 节时，可以跟踪一把滑落的勺子，找出首次碰撞的时刻，再看前后两帧的光流如何变化。</p><a class="k-source" href="https://doi.org/10.1109/cvpr52688.2022.00373" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa027" data-color="generation"><i></i><span><b>BlenderProc2</b><small>Kubric 将运动和碰撞对应到图像帧，BlenderProc2 便于固定几何后单独改变相机和光照。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa028" data-color="generation"><i></i><span><b>Infinigen</b><small>Infinigen 控制形状与材质的变化，Kubric 记录物体运动。两者能分别帮助分析外观和动态因素。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa011" data-color="object"><i></i><span><b>GSO</b><small>把扫描物体放进 Kubric 模拟跌落，可以同步检查碰撞轨迹和渲染图像。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa026" data-color="generation" data-authors="Matt Deitke Eli VanderBilt Alvaro Herrasti Luca Weihs Kiana Ehsani Jordi Salvador Winson Han Eric Kolve Aniruddha Kembhavi Roozbeh Mottaghi" data-subtopic="经典程序化场景生成" hidden><div class="k-meta"><i></i>26 · 场景与数据生成<span>2022 · NeurIPS</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#house"></use></svg><h2>ProcTHOR</h2></div><div class="k-title" lang="en">ProcTHOR: Large-Scale Embodied AI Using Procedural Generation</div><details><summary>Matt Deitke 等</summary><div>Matt Deitke, Eli VanderBilt, Alvaro Herrasti, Luca Weihs, Kiana Ehsani, Jordi Salvador, Winson Han, Eric Kolve, Aniruddha Kembhavi, Roozbeh Mottaghi</div></details><p>ProcTHOR 按房间规格和物体组合生成住宅，在间隔 0.25 m 的网格上用广度优先搜索检查连通性。每个房间至少要有 5 个可达位置，否则重新采样。</p><p class="k-focus">表 3 中，训练住宅从 10 增至 10,000 时，HM3D 上的目标导航成功率先升后降再回升。能走到柜前，还需另测能否拉开抽屉。</p><a class="k-source" href="https://doi.org/10.52202/068431-0433" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa006" data-color="scene"><i></i><span><b>3D-FRONT</b><small>对照设计师布置的房间与规则采样的住宅，比较家具间距和可通行区域。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa029" data-color="generation"><i></i><span><b>LayoutGPT</b><small>LayoutGPT 检查家具是否越界，ProcTHOR 检查房间能否到达。家具都在屋内时，通道仍可能被堵住。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa007" data-color="scene"><i></i><span><b>HM3D</b><small>ProcTHOR 表 3 在 HM3D 验证集上测试零样本目标导航，训练住宅增加时成功率出现波动。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa021" data-color="survey"><i></i><span><b>三维场景生成综述</b><small>ProcTHOR 给出了程序化路线的具体例子，用网格搜索剔除房间不可达的住宅。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa027" data-color="generation" data-authors="Maximilian Denninger Dominik Winkelbauer Martin Sundermeyer Wout Boerdijk Markus Knauer Klaus H. Strobl Matthias Humt Rudolph Triebel" data-subtopic="经典程序化数据管线" hidden><div class="k-meta"><i></i>27 · 场景与数据生成<span>2023 · JOSS</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#layers"></use></svg><h2>BlenderProc2</h2></div><div class="k-title" lang="en">BlenderProc2: A Procedural Pipeline for Photorealistic Rendering</div><details><summary>Maximilian Denninger 等</summary><div>Maximilian Denninger, Dominik Winkelbauer, Martin Sundermeyer, Wout Boerdijk, Markus Knauer, Klaus H. Strobl, Matthias Humt, Rudolph Triebel</div></details><p>BlenderProc2 可以采样物体位姿和相机位置，调节光照与材质，模拟结构光观测。深度、法线、分割和位姿标注可按任务需要导出为 HDF5、BOP 或 COCO 等格式。</p><p class="k-focus">参考第 2 页的相机和光照设置，固定柜体几何与动作，只改变视角和光照，就能检查把手定位是否稳定。</p><a class="k-source" href="https://doi.org/10.21105/joss.04901" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa025" data-color="generation"><i></i><span><b>Kubric</b><small>Kubric 将运动和碰撞对应到图像帧，BlenderProc2 便于固定几何后单独改变相机和光照。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa017" data-color="object"><i></i><span><b>Digital Twin Catalog</b><small>用采集到的材质重新打光，再改变相机和照明，观察物体的外观变化。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa028" data-color="generation"><i></i><span><b>Infinigen</b><small>同样借助 Blender，BlenderProc2 侧重采样观测条件，Infinigen 还用程序构造几何与材质。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa028" data-color="generation" data-authors="Alexander Raistrick Lahav Lipson Zeyu Ma Lingjie Mei Mingzhe Wang Yiming Zuo Karhan Kayan Hongyu Wen Beining Han Yihan Wang Alejandro Newell Hei Law" data-subtopic="全程序化世界生成" hidden><div class="k-meta"><i></i>28 · 场景与数据生成<span>2023 · CVPR</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#component"></use></svg><h2>Infinigen</h2></div><div class="k-title" lang="en">Infinite Photorealistic Worlds Using Procedural Generation</div><details><summary>Alexander Raistrick 等</summary><div>Alexander Raistrick, Lahav Lipson, Zeyu Ma, Lingjie Mei, Mingzhe Wang, Yiming Zuo, Karhan Kayan, Hongyu Wen, Beining Han, Yihan Wang, Alejandro Newell, Hei Law</div></details><p>Infinigen 用随机数学规则生成地形、植被和动物的形状与材质，再把 Blender 节点图转换成可编辑的 Python 程序，便于控制自然场景的变化。</p><p class="k-focus">图 3、图 4 展示了自然资产的构造方法。借用这个思路做抓取实验，可以独立改变把手宽度、厚度和净空。</p><a class="k-source" href="https://doi.org/10.1109/cvpr52729.2023.01215" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 2</h3><button class="k-related" data-id="sa025" data-color="generation"><i></i><span><b>Kubric</b><small>Infinigen 控制形状与材质的变化，Kubric 记录物体运动。两者能分别帮助分析外观和动态因素。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa027" data-color="generation"><i></i><span><b>BlenderProc2</b><small>同样借助 Blender，BlenderProc2 侧重采样观测条件，Infinigen 还用程序构造几何与材质。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa029" data-color="generation" data-authors="Weixi Feng Wanrong Zhu Tsu-Jui Fu Varun Jampani Arjun Akula Xuehai He S Basu Xin Eric Wang William Yang Wang" data-subtopic="LLM 室内布局规划" hidden><div class="k-meta"><i></i>29 · 场景与数据生成<span>2023 · NeurIPS</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#blocks"></use></svg><h2>LayoutGPT</h2></div><div class="k-title" lang="en">LayoutGPT: Compositional Visual Planning and Generation with Large Language Models</div><details><summary>Weixi Feng 等</summary><div>Weixi Feng, Wanrong Zhu, Tsu-Jui Fu, Varun Jampani, Arjun Akula, Xuehai He, S Basu, Xin Eric Wang, William Yang Wang</div></details><p>LayoutGPT 用类似 CSS 的格式向语言模型展示布局示例。模型输出物体类别、尺寸、位置和朝向，系统再检索三维资产，按规划摆放到房间中。</p><p class="k-focus">表 5 中，GPT-3.5 生成的卧室有 43.26% 出现越界，客厅为 73.58%。只要一件家具越界，整个场景就计入统计。</p><a class="k-source" href="https://doi.org/10.52202/075280-0802" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 3</h3><button class="k-related" data-id="sa021" data-color="survey"><i></i><span><b>三维场景生成综述</b><small>从场景生成的控制方式看，LayoutGPT 把自然语言转成带尺寸和位置的物体布局。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa026" data-color="generation"><i></i><span><b>ProcTHOR</b><small>LayoutGPT 检查家具是否越界，ProcTHOR 检查房间能否到达。家具都在屋内时，通道仍可能被堵住。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa030" data-color="generation"><i></i><span><b>ARCHITECT</b><small>LayoutGPT 直接预测布局参数，ARCHITECT 从补绘图像和校正深度推算位置。两者都需要三维空间检查。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><article data-paper="sa030" data-color="generation" data-authors="Yian Wang Xiaowen Qiu Jiageng Liu Zhehuan Chen Jiting Cai Yufei Wang Tsun-Hsuan Johnson Wang Xian Zhou Chuang Gan" data-subtopic="层次化交互场景合成" hidden><div class="k-meta"><i></i>30 · 场景与数据生成<span>2024 · NeurIPS</span></div><div class="k-heading"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#building-2"></use></svg><h2>ARCHITECT</h2></div><div class="k-title" lang="en">Architect: Generating Vivid and Interactive 3D Scenes with Hierarchical 2D Inpainting</div><details><summary>Yian Wang 等</summary><div>Yian Wang, Xiaowen Qiu, Jiageng Liu, Zhehuan Chen, Jiting Cai, Yufei Wang, Tsun-Hsuan Johnson Wang, Xian Zhou, Chuang Gan</div></details><p>ARCHITECT 从空房间开始逐层补绘家具和小物件。它用未改动区域的已知深度校正预测深度，再反投影成点云，估计物体包围盒，据此检索或生成资产。</p><p class="k-focus">对照图 2 和附录 A，看大件怎样借助墙面、地面定位，小件怎样借助承载它们的家具定位。放好柜子后还要检查柜门的开启空间。</p><a class="k-source" href="https://doi.org/10.52202/079017-2158" target="_blank" rel="noopener noreferrer">论文原文<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-up-right"></use></svg></a><h3>关联文献 · 4</h3><button class="k-related" data-id="sa029" data-color="generation"><i></i><span><b>LayoutGPT</b><small>LayoutGPT 直接预测布局参数，ARCHITECT 从补绘图像和校正深度推算位置。两者都需要三维空间检查。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa014" data-color="object"><i></i><span><b>Objaverse</b><small>ARCHITECT 用预测包围盒从 Objaverse 检索大件家具，放置后仍需核对真实占地轮廓。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa016" data-color="scene"><i></i><span><b>ScanNet++</b><small>ScanNet++ 用实测点云恢复房间表面，ARCHITECT 用预测点云估计家具能占多大空间。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button><button class="k-related" data-id="sa021" data-color="survey"><i></i><span><b>三维场景生成综述</b><small>ARCHITECT 展示图像驱动路线中，如何把补绘结果转为带有尺度和位置的三维资产。</small></span><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#chevron-right"></use></svg></button></article><div class="k-none" hidden>暂无文献</div><button class="k-back"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#network"></use></svg>返回浏览</button></aside></div><a class="k-post" href="/2026/12/03/具身仿真合格标准/"><svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#book-open"></use></svg>具身中的仿真究竟要做到什么程度才算合格？<svg class="k-icon" aria-hidden="true"><use href="/knowledge/icons.svg#arrow-right"></use></svg></a><noscript><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/1512.03012">ShapeNet: An Information-Rich 3D Model Repository</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/icar.2015.7251504">The YCB object and Model set: Towards common benchmarks for manipulation research</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/cvpr.2019.00100">PartNet: A Large-Scale Benchmark for Fine-Grained and Hierarchical Part-Level 3D Object Understanding</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/1906.05797">The Replica Dataset: A Digital Replica of Indoor Spaces</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/cvpr42600.2020.01111">SAPIEN: A SimulAted Part-Based Interactive ENvironment</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/iccv48922.2021.01075">3D-FRONT: 3D Furnished Rooms with layOuts and semaNTics</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2109.08238">Habitat-Matterport 3D Dataset (HM3D): 1000 Large-scale 3D Environments for Embodied AI</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/cvpr52688.2022.02045">ABO: Dataset and Benchmarks for Real-World 3D Object Understanding</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/cvpr52688.2022.01439">AKB-48: A Real-World Articulated Object Knowledge Base</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1145/3528223.3530103">Approximate convex decomposition for 3D meshes with collision-aware concavity and tree search</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/icra46639.2022.9811809">Google Scanned Objects: A High-Quality Dataset of 3D Scanned Household Items</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2403.09227">BEHAVIOR-1K: A Human-Centered, Embodied AI Benchmark with 1,000 Everyday Activities and Realistic Simulation</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2307.05663">Objaverse-XL: A Universe of 10M+ 3D Objects</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2212.08051">Objaverse: A Universe of Annotated 3D Objects</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2301.07525">OmniObject3D: Large-Vocabulary 3D Object Dataset for Realistic Perception, Reconstruction and Generation</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/iccv51070.2023.00008">ScanNet++: A High-Fidelity Dataset of 3D Indoor Scenes</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/cvpr52734.2025.00079">Digital Twin Catalog: A Large-Scale Photorealistic 3D Object Digital Twin Dataset</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2504.18904v1">RoboVerse: Towards a Unified Platform, Dataset and Benchmark for Scalable and Generalizable Robot Learning</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2512.03422">What Is The Best 3D Scene Representation for Robotics? From Geometric to Foundation Models</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2604.26509">3D Generation for Embodied AI and Robotic Simulation: A Survey</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1007/s11263-026-02999-6">3D Scene Generation: A Survey</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2603.16866">ManiTwin: Scaling Data-Generation-Ready Digital Object Dataset to 100K</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.33137">Physicl Scenes: An Artist-created 3D Dataset for Learning Perception and Action</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.41540">RealMobility-117K: A Realistic Articulated Object Dataset via Aligning Video Motion with 3D Generation</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/cvpr52688.2022.00373">Kubric: A scalable dataset generator</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.52202/068431-0433">ProcTHOR: Large-Scale Embodied AI Using Procedural Generation</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.21105/joss.04901">BlenderProc2: A Procedural Pipeline for Photorealistic Rendering</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1109/cvpr52729.2023.01215">Infinite Photorealistic Worlds Using Procedural Generation</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.52202/075280-0802">LayoutGPT: Compositional Visual Planning and Generation with Large Language Models</a></p><p><a target="_blank" rel="noopener" href="https://doi.org/10.52202/079017-2158">Architect: Generating Vivid and Interactive 3D Scenes with Hierarchical 2D Inpainting</a></p></noscript></div><script src="/knowledge/map.js?v=spiral1" defer></script></main><footer id="footer" style="background-image: url('/img/Mountain.jpg')"><div id="footer-wrap"><div class="copyright">&copy;2020 - 2026 By Mitlsl</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly</a></div><div class="footer_custom_text">Hi, welcome to my <a href="https://mitlsl.github.io/">blog!</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="浅色和深色模式转换"><i class="fas fa-adjust"></i></button></div><div id="rightside-config-show"><button id="rightside_config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><i class="fas fa-arrow-up"></i></button></div></div><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">本地搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="is-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据库加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章" type="text"/></div></div><hr/><div id="local-search-results"></div></div></div><div id="search-mask"></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui/dist/fancybox.umd.js"></script><script src="/js/search/local-search.js"></script><div class="js-pjax"></div></div></body></html>
