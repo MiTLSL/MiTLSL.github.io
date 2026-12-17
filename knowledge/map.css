@@ -7,6 +7,8 @@
 #atlas [data-color=scene]{--color:var(--jade)}
 #atlas [data-color=interaction]{--color:var(--amber)}
 #atlas [data-color=physics]{--color:var(--violet)}
+#atlas [data-color=survey]{--color:var(--rose,#c44979)}
+#atlas [data-color=generation]{--color:var(--gold,#b98a0a)}
 #atlas :is(h1,h2,h3,p){margin:0;color:inherit}
 #atlas button,#atlas input{background:none;font:inherit;color:inherit;line-height:inherit;padding:0;border:0}
 #atlas button,#atlas summary{cursor:pointer}
@@ -26,23 +28,23 @@
 #atlas .k-switch{gap:2px;padding:3px}
 #atlas .k-switch button{padding:0 13px;height:34px;border-radius:4px;gap:6px}
 #atlas .k-switch button[aria-pressed=true],#atlas .k-filters button[aria-pressed=true],#atlas .k-row[aria-pressed=true]{background:var(--tint);color:var(--link);font-weight:600}
-#atlas .k-shell{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:clamp(590px,73vh,800px);background:var(--paper);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+#atlas .k-shell{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:clamp(670px,76vh,820px);background:var(--paper);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
 #atlas .k-main{min-width:0;min-height:0;display:flex;flex-direction:column}
 #atlas .k-filters{padding:13px 16px;border-bottom:1px solid var(--rule);gap:4px;flex-wrap:wrap;font-size:14px}
 #atlas .k-filters button{padding:6px 12px;border-radius:5px;white-space:nowrap}
 #atlas i{width:9px;height:9px;flex:none;border-radius:50%;background:var(--color)}
 #atlas .k-foot{justify-content:space-between;font-size:13px;color:var(--dim);padding:11px 21px;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
-#atlas .k-stage{position:relative;flex:1;overflow:hidden;background:#070f21;user-select:none;--blue:#72bcff;--jade:#50eed0;--amber:#ffb563;--violet:#ca9bff}
+#atlas .k-stage{position:relative;flex:1;overflow:hidden;background:#070f21;user-select:none;--blue:#72bcff;--jade:#50eed0;--amber:#ffad68;--violet:#ca9bff;--rose:#ff92bb;--gold:#ffe084}
 #atlas .k-world,#atlas .k-sky,#atlas .k-edges{position:absolute;inset:0;width:100%;height:100%}
 #atlas .k-edges path{fill:none;stroke:none}
 #atlas .k-edges path.active{stroke:#9bcaff;stroke-opacity:.72;stroke-width:1.35}
 #atlas .k-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;white-space:nowrap;display:grid;place-items:center}
-#atlas .single .k-node{left:50%;top:50%}
+#atlas .compact .k-node{left:var(--orbit-x);top:var(--orbit-y)}
 #atlas .k-disc{width:10px;height:10px;border-radius:50%;background:var(--color);opacity:.85;transition:transform .16s}
 #atlas .linked .k-disc{transform:scale(1.25);opacity:1;box-shadow:0 0 9px color-mix(in srgb,var(--color) 55%,transparent)}
 #atlas .k-node:is(:hover,[aria-pressed=true]) .k-disc{transform:scale(1.55);outline:1px solid var(--color);outline-offset:3px;opacity:1}
-#atlas .k-label{position:absolute;left:50%;top:100%;transform:translateX(-50%);color:#edf4ff;text-shadow:0 1px 4px #070f21;font-weight:500;font-size:14px;line-height:1.45}
-#atlas .k-node[aria-pressed=true] .k-label{top:calc(100% + 2px);font-size:16px;font-weight:700;color:#fff}
+#atlas .k-label{position:absolute;left:50%;top:90%;transform:translateX(-50%);color:#edf4ff;background:#070f21ed;box-shadow:0 0 4px 2px #070f21b3;font-weight:500;font-size:14px;line-height:1.45}
+#atlas .k-node[aria-pressed=true] .k-label{top:95%;font-size:15px;font-weight:700;color:#fff}
 #atlas .k-stage .k-zoom{background:#101e35dd;color:#ebf4ff;border-color:#ffffff36;--rule:#ffffff36;--link:#77dafa}
 #atlas .k-heading{display:flex;align-items:center;gap:10px;margin:18px 0 7px}
 #atlas .k-heading h2{margin:0;overflow-wrap:anywhere}
@@ -74,21 +76,17 @@
 #atlas .k-back{display:none}
 #atlas .k-focus{margin-top:14px;border-left:3px solid var(--rule);padding-left:12px;color:var(--dim);font-size:14px}
 #atlas .k-source+.k-source{margin-top:-14px}
-@media(max-width:1100px){
+@media(max-width:1250px){
   #atlas .k-label,#atlas .k-node[aria-pressed=true] .k-label{font-size:12px}
-  #atlas .k-node[data-id=sa015]{left:13%}
-  #atlas .k-node[data-id=sa012]{left:85%}
   #atlas .k-search{width:210px}
-}
-@media(max-width:1020px){
   #atlas .k-shell{grid-template-columns:minmax(0,1fr) 300px}
   #atlas .k-panel{padding:20px}
   #atlas .k-filters button{padding:5px 7px;gap:5px}
   #atlas .k-filters{padding:12px 8px;font-size:13px}
 }
-@media(max-width:860px){
+@media(max-width:1060px){
   #atlas .k-shell{display:block;height:auto}
-  #atlas .k-main{height:580px;scroll-margin-top:75px}
+  #atlas .k-main{height:670px;scroll-margin-top:75px}
   #atlas .k-panel{border:0;border-top:1px solid var(--rule);scroll-margin-top:65px}
   #atlas .k-back{margin:16px auto;color:var(--link)}
   #atlas .k-head{flex-wrap:wrap;align-items:start;gap:14px}
@@ -96,28 +94,26 @@
   #atlas .k-search{flex:1;min-width:0}
   #atlas h1{font-size:26px}
 }
-@media(max-width:560px){
+@media(max-width:720px){
   #atlas .k-tools{flex-wrap:wrap}
   #atlas .k-search{flex-basis:100%}
   #atlas .k-switch{width:100%}
   #atlas .k-switch button{flex:1;justify-content:center}
-  #atlas .k-node[data-id]{left:var(--mx)}
-  #atlas .single .k-node[data-id]{left:50%}
-  #atlas .k-node[data-id] .k-label{font-size:12px}
-  #atlas .k-node[data-id=sa015] .k-label{left:60%}
   #content-inner.layout:has(#atlas){padding:20px 12px 32px}
   #atlas .k-head{margin:0 3px 16px}
   #atlas .k-switch button{padding:0 7px;gap:4px}
-  #atlas .k-filters{gap:2px;justify-content:space-between;font-size:12px;padding:10px 5px}
+  #atlas .k-filters{gap:2px 8px;justify-content:center;font-size:12px;padding:10px 5px}
   #atlas .k-filters button{padding:5px 3px;gap:3px}
   #atlas .k-filters i{width:7px;height:7px}
   #atlas .k-search{padding:0 8px;font-size:13px}
-  #atlas .k-main{height:630px}
+  #atlas .k-main{height:600px}
+  #atlas .k-main:has(.k-stage:not([hidden]) .k-world:not(.compact)){height:955px}
   #atlas .k-node{left:var(--mx);top:var(--my)}
-  #atlas .k-label{font-size:13px}
-  #atlas .k-node[aria-pressed=true] .k-label{font-size:14px}
   #atlas .k-zoom{bottom:5px;right:6px}
   #atlas .k-zoom button{width:32px;height:32px}
   #atlas .k-foot{padding:9px 12px}
   #atlas .k-post{font-size:13px}
+}
+@media(max-width:360px){
+  #atlas .k-label,#atlas .k-node[aria-pressed=true] .k-label{font-size:11px}
 }

@@ -8,17 +8,14 @@
   const papers = new Map(all('[data-paper]').map(el => [el.dataset.paper, el]))
   const terms = new Map(nodes.map(({dataset:{id}}) => {
     const paper = papers.get(id)
-    return [id, [id, paper.dataset.authors, ...[...paper.querySelectorAll('.k-meta,h2,.k-title,p')].map(el => el.innerText || el.textContent)].join(' ').toLowerCase()]
+    return [id, [id, paper.dataset.authors, paper.dataset.subtopic, ...[...paper.querySelectorAll('.k-meta,h2,.k-title,p')].map(el => el.innerText || el.textContent)].join(' ').toLowerCase()]
   }))
   let selected = location.hash.split('/').pop().replace('#',''), group = 'all'
   let view = 'graph'
   let scale = 1, dx = 0, dy = 0, drag
   const press = (button, value) => button.setAttribute('aria-pressed', String(value))
-  const mobile = matchMedia('(max-width:860px)')
-  const narrow = matchMedia('(max-width:560px)')
-  // Bend long links around the middle row of the phone layout.
-  const bends = {'sa002-sa011':-23,'sa008-sa015':20,'sa003-sa009':23,
-    'sa005-sa010':-23,'sa010-sa014':10,'sa005-sa009':-18}
+  const mobile = matchMedia('(max-width:1060px)')
+  const narrow = matchMedia('(max-width:720px)')
   function transform() {
     const limit = (value, size) => Math.sign(value) * Math.min(Math.abs(value), size * (scale-1)/2)
     dx = limit(dx,stage.clientWidth)
@@ -63,16 +60,31 @@
       c.stroke()
     }
   }
+  // Try the two sides of the chord so a link does not appear to stop at a third star.
+  function route([x,y], [u,v], points) {
+    const dx = u-x, dy = v-y, length = Math.hypot(dx,dy)
+    const obstacles = []
+    for (const [px,py] of points.values()) {
+      const t = ((px-x)*dx + (py-y)*dy) / (length*length)
+      if (t > 0 && t < 1) obstacles.push([2*t*(1-t), ((px-x)*dy-(py-y)*dx)/length])
+    }
+    let best = 0, clearance = -1
+    for (const bend of [.12,-.12,.24,-.24,0,.36,-.36]) {
+      const offset = length * bend
+      const gap = Math.min(...obstacles.map(([weight,distance]) => Math.abs(distance-weight*offset)))
+      if (gap > clearance) { best = bend; clearance = gap }
+      if (gap >= 16) break
+    }
+    return 'M'+x+','+y+'Q'+((x+u)/2+dy*best)+','+((y+v)/2-dx*best)+' '+u+','+v
+  }
   function connect() {
     if (stage.hidden) return
     drawSky()
-    const points = new Map(nodes.map(n => [n.dataset.id,[n.offsetLeft,n.offsetTop]]))
+    const points = new Map(nodes.filter(n => !n.hidden).map(n => [n.dataset.id,[n.offsetLeft,n.offsetTop]]))
     for (const line of lines) {
       const {a,b} = line.dataset
-      const [x,y] = points.get(a), [u,v] = points.get(b)
-      const bend = narrow.matches && bends[a+'-'+b]
-      const curve = 'Q'+((x+u)/2+(bend ? stage.clientWidth*bend/100 : (v-y)*.12))+','+((y+v)/2+(x-u)*.12)+' '
-      line.setAttribute('d','M'+x+','+y+curve+u+','+v)
+      if (!line.classList.contains('active') || !points.has(a) || !points.has(b)) continue
+      line.setAttribute('d',route(points.get(a),points.get(b),points))
     }
     transform()
   }
@@ -81,7 +93,17 @@
     const ids = new Set(nodes.filter(n => (group === 'all' || group === n.dataset.color)
       && words.every(w => terms.get(n.dataset.id).includes(w))).map(n => n.dataset.id))
     if (!ids.has(selected)) selected = [...ids][0]
-    world.classList.toggle('single',ids.size === 1)
+    // Spread small result sets around the orbit instead of leaving a cluster in one corner.
+    world.classList.toggle('compact',ids.size <= 8)
+    if (ids.size <= 8) {
+      let index = 0
+      for (const node of nodes) {
+        if (!ids.has(node.dataset.id)) continue
+        const angle = index++ * 2 * Math.PI / ids.size
+        node.style.setProperty('--orbit-x', (50 + 32 * Math.sin(angle)) + '%')
+        node.style.setProperty('--orbit-y', (ids.size === 1 ? 45 : 45 - 37 * Math.cos(angle)) + '%')
+      }
+    }
     const hash = selected ? '#'+selected : ''
     if (location.hash !== hash) history.replaceState(null,'',location.pathname+location.search+hash)
     for (const el of [...nodes,...rows]) {
